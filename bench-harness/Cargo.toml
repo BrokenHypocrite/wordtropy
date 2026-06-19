@@ -1,0 +1,13 @@
+[package]
+name = "wordtropy-bench"
+version = "0.1.0"
+edition.workspace = true
+
+[[bin]]
+name = "wordtropy-bench"
+path = "src/main.rs"
+
+[dependencies]
+wordtropy-engine = { path = "../engine" }
+clap.workspace = true
+rayon.workspace = true
