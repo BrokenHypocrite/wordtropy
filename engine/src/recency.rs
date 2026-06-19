@@ -1,1 +1,139 @@
 //! Dated past-answers + recency decay factor.
+
+use crate::words::Word;
+use std::collections::HashMap;
+
+/// Days since the Unix epoch (1970-01-01) for a civil date (Howard Hinnant's algorithm).
+pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = y - (m <= 2) as i64;
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400; // [0, 399]
+    let m = m as i64;
+    let d = d as i64;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1; // [0, 365]
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy; // [0, 146096]
+    era * 146097 + doe - 719468
+}
+
+/// Recency configuration for past-answer down-weighting.
+pub struct RecencyConfig {
+    pub tau: f64,
+    pub floor: f64,
+    pub today: i64,
+}
+
+impl Default for RecencyConfig {
+    fn default() -> Self {
+        RecencyConfig {
+            tau: 365.0,
+            floor: 0.02,
+            today: days_from_civil(2026, 6, 19),
+        }
+    }
+}
+
+/// Map of words to the day-number they were last an answer.
+pub struct PastAnswers {
+    used: HashMap<Word, i64>,
+}
+
+impl PastAnswers {
+    /// Parse a `date,word` CSV (ISO dates, header skipped).
+    pub fn parse(csv: &str) -> PastAnswers {
+        let mut used = HashMap::new();
+        for line in csv.lines() {
+            if line.starts_with("date,") || line.trim().is_empty() {
+                continue;
+            }
+            let mut it = line.split(',');
+            let (Some(date), Some(word)) = (it.next(), it.next()) else {
+                continue;
+            };
+            let parts: Vec<&str> = date.trim().split('-').collect();
+            if parts.len() != 3 {
+                continue;
+            }
+            let (Ok(y), Ok(m), Ok(d)) = (
+                parts[0].parse::<i64>(),
+                parts[1].parse::<u32>(),
+                parts[2].parse::<u32>(),
+            ) else {
+                continue;
+            };
+            if let Ok(w) = Word::parse(word.trim()) {
+                // Keep the most recent use if a word ever repeats.
+                let day = days_from_civil(y, m, d);
+                let entry = used.entry(w).or_insert(day);
+                *entry = (*entry).max(day);
+            }
+        }
+        PastAnswers { used }
+    }
+
+    /// Default past-answers from the vendored CSV.
+    pub fn load_default() -> PastAnswers {
+        PastAnswers::parse(include_str!("../assets/past-answers.csv"))
+    }
+
+    /// Days since `w` was last used as of `today`; `None` if never used or used in the future.
+    pub fn days_since(&self, w: &Word, today: i64) -> Option<i64> {
+        let used = *self.used.get(w)?;
+        let d = today - used;
+        if d < 0 {
+            None
+        } else {
+            Some(d)
+        }
+    }
+}
+
+/// Recency factor in [floor, 1]: recent use → ≈floor, long-ago/never → →1.0.
+pub fn recency_factor(days_since: Option<i64>, tau: f64, floor: f64) -> f64 {
+    match days_since {
+        None => 1.0,
+        Some(d) => {
+            let d = d.max(0) as f64;
+            floor + (1.0 - floor) * (1.0 - (-d / tau).exp())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::words::Word;
+
+    fn w(s: &str) -> Word {
+        Word::parse(s).unwrap()
+    }
+
+    #[test]
+    fn days_from_civil_known_epochs() {
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(days_from_civil(2021, 6, 19), 18797);
+        assert_eq!(days_from_civil(2026, 6, 19), 20623);
+        assert_eq!(days_from_civil(2021, 6, 20) - days_from_civil(2021, 6, 19), 1);
+    }
+
+    #[test]
+    fn recency_factor_bounds_and_monotonicity() {
+        assert_eq!(recency_factor(None, 365.0, 0.02), 1.0);
+        let at_zero = recency_factor(Some(0), 365.0, 0.02);
+        assert!((at_zero - 0.02).abs() < 1e-9);
+        let near = recency_factor(Some(30), 365.0, 0.02);
+        let far = recency_factor(Some(1000), 365.0, 0.02);
+        assert!(near < far);
+        assert!(far < 1.0);
+        assert!(recency_factor(Some(100_000), 365.0, 0.02) > 0.999);
+    }
+
+    #[test]
+    fn parses_dated_csv_and_handles_future() {
+        let csv = "date,word\n2021-06-19,cigar\n2099-01-01,zzzzz\n";
+        let pa = PastAnswers::parse(csv);
+        let today = days_from_civil(2026, 6, 19);
+        assert_eq!(pa.days_since(&w("cigar"), today), Some(today - 18797));
+        assert_eq!(pa.days_since(&w("zzzzz"), today), None); // future use
+        assert_eq!(pa.days_since(&w("never"), today), None); // never used
+    }
+}
