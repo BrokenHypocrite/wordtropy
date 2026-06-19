@@ -28,6 +28,29 @@ pub fn entropy_of_guess(guess: &Word, candidates: &[Word]) -> f64 {
     entropy_from_counts(&counts, candidates.len() as u32)
 }
 
+/// Expected information (bits) of `guess` where each candidate carries a prior weight; `P[s]`
+/// is the normalized summed weight of the candidates in bucket `s`. `weights` aligns to
+/// `candidates`.
+pub fn weighted_entropy_of_guess(guess: &Word, candidates: &[Word], weights: &[f64]) -> f64 {
+    let mut mass = [0f64; NUM_PATTERNS];
+    let mut total = 0.0;
+    for (c, &wgt) in candidates.iter().zip(weights.iter()) {
+        mass[compute_pattern(guess, c).0 as usize] += wgt;
+        total += wgt;
+    }
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let mut h = 0.0;
+    for &m in mass.iter() {
+        if m > 0.0 {
+            let p = m / total;
+            h -= p * p.log2();
+        }
+    }
+    h
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,5 +81,31 @@ mod tests {
         counts[3] = 1;
         let h = entropy_from_counts(&counts, 4);
         assert!((h - 2.0).abs() < 1e-9, "h={}", h);
+    }
+
+    #[test]
+    fn uniform_weights_match_unweighted() {
+        let cands = [w("plant"), w("crane"), w("steel")];
+        let weights = [1.0, 1.0, 1.0];
+        let g = w("trace");
+        assert!(
+            (weighted_entropy_of_guess(&g, &cands, &weights) - entropy_of_guess(&g, &cands)).abs()
+                < 1e-9
+        );
+    }
+
+    #[test]
+    fn weighting_shifts_distribution() {
+        // plant vs plant -> all-green bucket; plant vs crane -> a different bucket.
+        let cands = [w("plant"), w("crane")];
+        let weights = [3.0, 1.0]; // P = [0.75, 0.25] -> H = 0.8112781
+        let h = weighted_entropy_of_guess(&w("plant"), &cands, &weights);
+        assert!((h - 0.8112781).abs() < 1e-6, "h={}", h);
+    }
+
+    #[test]
+    fn zero_total_weight_is_zero() {
+        let cands = [w("plant"), w("crane")];
+        assert_eq!(weighted_entropy_of_guess(&w("plant"), &cands, &[0.0, 0.0]), 0.0);
     }
 }
