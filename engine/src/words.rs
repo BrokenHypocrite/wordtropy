@@ -64,9 +64,16 @@ pub fn load_guesses() -> Result<Vec<Word>, WordError> {
     parse_list(include_str!("../assets/guesses.txt"))
 }
 
-/// The original Wordle answer list (~2,315 words), embedded at build time.
+/// The original Wordle answer list (~2,315 words), embedded at build time. Reproduces the paper.
 pub fn load_answers() -> Result<Vec<Word>, WordError> {
     parse_list(include_str!("../assets/answers.txt"))
+}
+
+/// The curated current answer pool for live play: original answers ∪ all real NYT answers
+/// (every entry is also a valid guess). Use this so live candidate filtering does not exclude
+/// words NYT promoted to answers after launch.
+pub fn load_answers_current() -> Result<Vec<Word>, WordError> {
+    parse_list(include_str!("../assets/answers_current.txt"))
 }
 
 #[cfg(test)]
@@ -134,5 +141,22 @@ mod tests {
     fn tares_is_a_known_guess() {
         let guesses = load_guesses().unwrap();
         assert!(guesses.contains(&Word::parse("tares").unwrap()));
+    }
+
+    #[test]
+    fn current_answers_cover_nyt_additions_and_are_valid_guesses() {
+        use std::collections::HashSet;
+        let guesses: HashSet<_> = load_guesses().unwrap().into_iter().collect();
+        let original: HashSet<_> = load_answers().unwrap().into_iter().collect();
+        let current = load_answers_current().unwrap();
+        assert!(current.len() > original.len(), "current={}", current.len());
+        // every current answer is a valid guess
+        for a in &current {
+            assert!(guesses.contains(a), "current answer {} not a valid guess", a.as_str());
+        }
+        // emoji is a real NYT answer that was NOT in the original pool
+        let emoji = Word::parse("emoji").unwrap();
+        assert!(!original.contains(&emoji));
+        assert!(current.contains(&emoji));
     }
 }
