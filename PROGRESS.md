@@ -70,7 +70,8 @@ so recency must not distort it). Recency is a live-play feature (M3 UI). `LAMBDA
   `answers_current.txt` (2,356 = original 2,315 ∪ 41 NYT-promoted answers) for live play;
   `answers.txt` unchanged for paper reproduction.
 
-## Milestone 3 — Tauri shell + React UI (CODE COMPLETE; awaiting user e2e)
+## Milestone 3 — Tauri shell + React UI (DONE — e2e verified)
+> User e2e 2026-06-19: launched `pnpm tauri dev`, solved a live NYT puzzle in 3 guesses.
 - Engine `session` layer (pure Rust, 6 tests): suggest/submit/undo/candidates with frequency +
   recency weighting (today excluded), serde DTOs. Opener skips full-dict exploration for fast launch.
 - Tauri 2 app (`src-tauri`, crate `wordtropy`, window title "Wordtropy"): `Mutex<AppState>` session
