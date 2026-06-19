@@ -70,7 +70,21 @@ so recency must not distort it). Recency is a live-play feature (M3 UI). `LAMBDA
   `answers_current.txt` (2,356 = original 2,315 ∪ 41 NYT-promoted answers) for live play;
   `answers.txt` unchanged for paper reproduction.
 
-## Next: Milestone 3 — Tauri shell + React UI
-Tile board, suggestions panel (entropy, remaining count, est. guesses-to-go, could-be-answer
-badge, realized-vs-expected bits, past-answer indicator), candidate list, settings, theming;
-manual-assist flow end to end. First milestone needing e2e verification from the user.
+## Milestone 3 — Tauri shell + React UI (CODE COMPLETE; awaiting user e2e)
+- Engine `session` layer (pure Rust, 6 tests): suggest/submit/undo/candidates with frequency +
+  recency weighting (today excluded), serde DTOs. Opener skips full-dict exploration for fast launch.
+- Tauri 2 app (`src-tauri`, crate `wordtropy`, window title "Wordtropy"): `Mutex<AppState>` session
+  store, IPC commands (get/set_settings, list_word_lists, new_game, reset, suggest, submit_guess,
+  undo, candidates, ensure_matrix), settings persisted to app-config. Backend compiles; command-
+  path test passes.
+- React/TS UI (Vite, pnpm): tile board (keyboard + click-to-cycle colors), suggestions panel
+  (entropy, est. guesses, could-be-answer + past-answer badges), collapsible candidate list,
+  settings (engine/pool/past-answer/theme/topN), light/dark/color-blind via CSS custom properties,
+  realized-bits per played row. Typed IPC; no solving logic in JS. `tsc` + `vite build` pass.
+- Logo: rounded green square, transparent background, white "W".
+- 70 tests pass (65 engine + 3 golden + 1 bench + 1 tauri). Everything headless-verifiable is green.
+
+**Needs user e2e:** launch and play a manual-assist game (see handoff). Practice board is M4;
+optimal mode + packaging are M5.
+
+## Next: Milestone 4 — practice board + opener precompute + instant startup.
