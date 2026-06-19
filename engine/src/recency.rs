@@ -136,4 +136,16 @@ mod tests {
         assert_eq!(pa.days_since(&w("zzzzz"), today), None); // future use
         assert_eq!(pa.days_since(&w("never"), today), None); // never used
     }
+
+    #[test]
+    fn default_history_is_real_nyt_sequence() {
+        let pa = PastAnswers::load_default();
+        let today = days_from_civil(2026, 6, 19);
+        // Wordle #1 was CIGAR on 2021-06-19 — used long ago, recency factor ≈ 1.
+        let cigar_days = pa.days_since(&w("cigar"), today);
+        assert_eq!(cigar_days, Some(today - days_from_civil(2021, 6, 19)));
+        assert!(recency_factor(cigar_days, 365.0, 0.02) > 0.99);
+        // A non-word never appears.
+        assert_eq!(pa.days_since(&w("zzzzz"), today), None);
+    }
 }
