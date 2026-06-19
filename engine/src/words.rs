@@ -59,6 +59,16 @@ pub fn parse_list(text: &str) -> Result<Vec<Word>, WordError> {
         .collect()
 }
 
+/// The original Wordle valid-guess list (~12,972 words), embedded at build time.
+pub fn load_guesses() -> Result<Vec<Word>, WordError> {
+    parse_list(include_str!("../assets/guesses.txt"))
+}
+
+/// The original Wordle answer list (~2,315 words), embedded at build time.
+pub fn load_answers() -> Result<Vec<Word>, WordError> {
+    parse_list(include_str!("../assets/answers.txt"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +111,28 @@ mod tests {
         let mut v = vec![Word::parse("zzzzz").unwrap(), Word::parse("aaaaa").unwrap()];
         v.sort();
         assert_eq!(v[0].as_str(), "aaaaa");
+    }
+
+    #[test]
+    fn loads_official_lists_with_expected_counts() {
+        let guesses = load_guesses().unwrap();
+        let answers = load_answers().unwrap();
+        assert!((12900..=13100).contains(&guesses.len()), "guesses={}", guesses.len());
+        assert!((2300..=2320).contains(&answers.len()), "answers={}", answers.len());
+    }
+
+    #[test]
+    fn every_answer_is_a_valid_guess() {
+        use std::collections::HashSet;
+        let guesses: HashSet<_> = load_guesses().unwrap().into_iter().collect();
+        for a in load_answers().unwrap() {
+            assert!(guesses.contains(&a), "answer {} not in guess list", a.as_str());
+        }
+    }
+
+    #[test]
+    fn tares_is_a_known_guess() {
+        let guesses = load_guesses().unwrap();
+        assert!(guesses.contains(&Word::parse("tares").unwrap()));
     }
 }
