@@ -263,10 +263,13 @@ set_settings(s: Settings): void
 list_word_lists(): WordListInfo[]
 new_game(opts: { hardMode: boolean; engine: EngineMode; listId: string }): SessionId
 reset(session: SessionId): void
-suggest(session: SessionId, topN: number): Suggestion[]   // {word, entropy, expGuesses, isCandidate}
+suggest(session: SessionId, topN: number): Suggestion[]
+//   Suggestion = { word, entropy, expGuesses, isCandidate, prior, pastAnswer? }
+//   pastAnswer = { lastUsed: ISODate; daysAgo: number; recencyFactor: number } | null
 submit_guess(session: SessionId, guess: string, pattern: Tile[5]): GameState
 undo(session: SessionId): GameState
 candidates(session: SessionId, limit: number): { total: number; words: WeightedWord[] }
+//   WeightedWord = { word, prior, pastAnswer? }   // same pastAnswer shape as above
 ensure_matrix(listId: string): void   // emits "matrix-progress" events
 ```
 
@@ -279,7 +282,14 @@ background thread and emit progress; never block the UI thread.
   suggestion; Enter submits a row.
 - **Suggestions panel:** top-N with entropy, remaining-candidate count, est. guesses-to-go, a
   badge if the word could be the answer, and realized-vs-expected bits after submission.
-- **Candidate list:** collapsible, shows the shrinking set + prior weights + count.
+- **Past-answer indicator:** any word that was a previous answer shows a badge (e.g. a small
+  clock/history icon) in both the suggestions panel and the candidate list, with a tooltip
+  giving the date last used and how long ago ("used 142 days ago — 2026-01-28"). Intensity/
+  color reflects recency (recent = strong, faded as it ages) so the down-weighting is visible
+  at a glance. Hidden when `pastAnswerMode = Off`; under `HardExclude` such words don't appear
+  as candidates at all (but can still show in suggestions as exploratory guesses, badged).
+- **Candidate list:** collapsible, shows the shrinking set + prior weights + count + the
+  past-answer badge.
 - **Controls:** Undo, Reset, "I played a different word" (free-type guess + pattern), copy
   result.
 - **Settings:** engine mode, hard mode, word list, past-answer mode
