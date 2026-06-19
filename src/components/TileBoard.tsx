@@ -1,0 +1,61 @@
+import type { RowView, Tile } from "../types";
+
+export interface CurrentRow {
+  letters: string[];
+  tiles: Tile[];
+}
+
+interface Props {
+  rows: RowView[];
+  current: CurrentRow | null;
+  onCycleTile: (index: number) => void;
+}
+
+export function TileBoard({ rows, current, onCycleTile }: Props) {
+  const total = 6;
+  const lockedCount = rows.length;
+  const hasCurrent = current !== null;
+
+  const lines = [];
+  for (let r = 0; r < total; r++) {
+    if (r < lockedCount) {
+      const row = rows[r];
+      lines.push(
+        <div className="board-row locked" key={`l${r}`}>
+          {row.tiles.map((t, i) => (
+            <div className={`tile ${t}`} key={i}>
+              {row.word[i]}
+            </div>
+          ))}
+          <span className="muted" title="information actually gained">
+            {row.realizedBits.toFixed(1)} bits
+          </span>
+        </div>
+      );
+    } else if (r === lockedCount && hasCurrent) {
+      lines.push(
+        <div className="board-row" key="cur">
+          {current!.tiles.map((t, i) => (
+            <div
+              className={`tile ${t}`}
+              key={i}
+              onClick={() => onCycleTile(i)}
+              title="click to cycle gray → yellow → green"
+            >
+              {current!.letters[i] ?? ""}
+            </div>
+          ))}
+        </div>
+      );
+    } else {
+      lines.push(
+        <div className="board-row" key={`e${r}`}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div className="tile" key={i} />
+          ))}
+        </div>
+      );
+    }
+  }
+  return <div className="board">{lines}</div>;
+}

@@ -1,0 +1,80 @@
+import type { Settings, WordListInfo } from "../types";
+
+interface Props {
+  settings: Settings;
+  wordLists: WordListInfo[];
+  onChange: (s: Settings) => void;
+}
+
+export function SettingsPanel({ settings, wordLists, onChange }: Props) {
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
+    onChange({ ...settings, [key]: value });
+
+  return (
+    <div className="panel settings">
+      <h2>Settings</h2>
+
+      <label>
+        Engine
+        <select value={settings.mode} onChange={(e) => set("mode", e.target.value as Settings["mode"])}>
+          <option value="weighted">Weighted + tiebreak</option>
+          <option value="greedy">Greedy entropy (paper)</option>
+        </select>
+      </label>
+
+      <label>
+        Answer pool
+        <select value={settings.pool} onChange={(e) => set("pool", e.target.value as Settings["pool"])}>
+          {wordLists.map((wl) => (
+            <option value={wl.id} key={wl.id}>
+              {wl.label} ({wl.count})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        Past answers
+        <select
+          value={settings.pastAnswerMode}
+          onChange={(e) => set("pastAnswerMode", e.target.value as Settings["pastAnswerMode"])}
+        >
+          <option value="recency">Recency-weighted</option>
+          <option value="off">Off</option>
+          <option value="hardExclude">Hard exclude</option>
+        </select>
+      </label>
+
+      <label>
+        Hard mode
+        <input
+          type="checkbox"
+          checked={settings.hardMode}
+          onChange={(e) => set("hardMode", e.target.checked)}
+        />
+      </label>
+
+      <label>
+        Theme
+        <select value={settings.theme} onChange={(e) => set("theme", e.target.value as Settings["theme"])}>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="colorblind">Color-blind</option>
+        </select>
+      </label>
+
+      <label>
+        Suggestions shown
+        <input
+          type="number"
+          min={1}
+          max={25}
+          value={settings.topN}
+          onChange={(e) => set("topN", Math.max(1, Math.min(25, Number(e.target.value))))}
+        />
+      </label>
+
+      <p className="muted">Changing engine, pool, or past-answer mode starts a new game.</p>
+    </div>
+  );
+}
