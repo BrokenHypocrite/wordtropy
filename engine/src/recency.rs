@@ -75,11 +75,13 @@ impl PastAnswers {
         PastAnswers::parse(include_str!("../assets/past-answers.csv"))
     }
 
-    /// Days since `w` was last used as of `today`; `None` if never used or used in the future.
+    /// Days since `w` was last used as of `today`; `None` if never used, or last used today or
+    /// later. Today's answer is the *current* puzzle, not a spent past answer, so it must not be
+    /// penalized or excluded — only strictly-past uses count.
     pub fn days_since(&self, w: &Word, today: i64) -> Option<i64> {
         let used = *self.used.get(w)?;
         let d = today - used;
-        if d < 0 {
+        if d <= 0 {
             None
         } else {
             Some(d)
@@ -138,13 +140,26 @@ mod tests {
     }
 
     #[test]
+    fn todays_answer_is_not_a_past_answer() {
+        // A word used exactly today must not be penalized (it IS today's solution).
+        let csv = "date,word\n2026-06-19,emoji\n";
+        let pa = PastAnswers::parse(csv);
+        let today = days_from_civil(2026, 6, 19);
+        assert_eq!(pa.days_since(&w("emoji"), today), None);
+        assert_eq!(recency_factor(pa.days_since(&w("emoji"), today), 365.0, 0.02), 1.0);
+    }
+
+    #[test]
     fn default_history_is_real_nyt_sequence() {
         let pa = PastAnswers::load_default();
         let today = days_from_civil(2026, 6, 19);
-        // Wordle #1 was CIGAR on 2021-06-19 — used long ago, recency factor ≈ 1.
-        let cigar_days = pa.days_since(&w("cigar"), today);
-        assert_eq!(cigar_days, Some(today - days_from_civil(2021, 6, 19)));
-        assert!(recency_factor(cigar_days, 365.0, 0.02) > 0.99);
+        // EMOJI is the real answer on 2026-06-19 (today) -> not a past answer -> None.
+        assert_eq!(pa.days_since(&w("emoji"), today), None);
+        // The day before, a genuinely past answer exists and is penalized.
+        let yesterday = days_from_civil(2026, 6, 18);
+        // CIGAR was reused (2021-06-19 and 2026-02-02); we track the most recent past use.
+        let cigar = pa.days_since(&w("cigar"), yesterday).expect("cigar was used");
+        assert_eq!(cigar, yesterday - days_from_civil(2026, 2, 2));
         // A non-word never appears.
         assert_eq!(pa.days_since(&w("zzzzz"), today), None);
     }

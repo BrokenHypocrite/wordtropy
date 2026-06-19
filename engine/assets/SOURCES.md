@@ -28,15 +28,21 @@ OpenSubtitles fall back to the Google source / floor. Flagged for user confirmat
 
 ## Past answers (for recency-weighted priors)
 
-| File | Rows | Source / license |
+| File | Rows | Source |
 |---|---|---|
-| `past-answers.csv` | 1,827 (`date,word`) | **Actual NYT daily answers** 2021-06-19 → 2026-06-19, from TheDude53/wordle-answers (UNLICENSE / public domain), assembled from its `YYYY/MM/DD` files. |
+| `past-answers.csv` | 1,827 (`date,word`) | **NYT official Wordle API** — `https://www.nytimes.com/svc/wordle/v2/YYYY-MM-DD.json` (`solution` field), fetched per day 2021-06-19 → 2026-06-19. Authoritative. |
 
-This is the **real played history** (cigar … shout), 100% daily coverage, capped at today. It
-replaces an earlier, incorrect file built from the *original pre-NYT schedule* — NYT reordered,
-skipped, and removed words after the 2022 takeover, so the original day-index → date mapping did
-not match what was actually played and would have misled recency weighting. This is a **living,
-swappable, updatable** asset; refresh it to extend coverage past 2026-06-19.
+This is the **real played history** (cigar … emoji), 100% daily coverage, capped at today.
+1,812 distinct words; **15 have been reused** by NYT (e.g. cigar 2021-06-19 & 2026-02-02) — the
+recency logic tracks the most-recent use. Facts (date→word) are not meaningfully copyrightable.
+
+It replaces two earlier *incorrect* attempts, both built from the discarded **pre-NYT schedule**
+(the original fixed day-index sequence, which projects out to 2027): a day-index file, then
+TheDude53/wordle-answers (frozen Oct 2022). NYT reordered/removed/reused words after the 2022
+takeover, so neither matched what was actually played — verified by spot-checking the NYT API.
+
+**Keeping it updated:** the same NYT API is the canonical updater — fetch `…/v2/<today>.json`
+for new dates and append `date,solution`. This is a living, swappable asset.
 
 ## Licensing
 
