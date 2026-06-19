@@ -10,6 +10,7 @@ pub mod recency;
 pub mod scoring;
 pub mod explore;
 pub mod solver;
+pub mod session;
 
 #[cfg(test)]
 mod smoke {
