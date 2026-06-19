@@ -113,7 +113,10 @@ Files are kept under ~300 lines; the module split above is the primary extractio
 - **Answer list** (`answers`): candidate secret words (~2,315 original). Filtered as feedback
   arrives.
 - Lists are **swappable** (configurable path/id). We ship only the original list for now.
-  A `past-answers.txt` ships for the optional **auto-exclude past answers** toggle.
+- A `past-answers.csv` (date,word) ships to drive **recency-weighted past-answer priors**
+  (§5.6.1). Carries dates (not just words) so penalties can decay with age. It is a **living,
+  swappable/updatable asset** covering Wordle #1 (2021-06-19) onward, including the entire NYT
+  era; the NYT-takeover date (~2022-02) is marked in the data.
 - **"Full-list-as-answers" safety toggle** — for solving current/curated NYT puzzles where the
   answer pool has drifted from the original 2,315, allow the answer pool to be the full guess
   list so the solver never wrongly excludes the true secret.
@@ -180,6 +183,31 @@ then `H(g) = -Σ_s P[s] log2 P[s]`; pick the max. Reproduces the paper under `Pa
 - Priors feed (1) **weighted entropy** — `P[s]` = normalized summed prior mass of the bucket —
   and (2) the scoring objective below.
 - Licenses for both datasets verified before vendoring; recorded in `engine/assets/LICENSES.md`.
+
+### 5.6.1 Recency-weighted past-answer priors (improvement)
+
+NYT has not repeated an answer to date and actively avoids reuse, so a recently used word is
+very unlikely to be today's secret — but "never repeats" is an unproven bet, and old archive
+puzzles reuse old answers. So rather than a hard exclude, apply a **recency-decayed
+multiplicative penalty** to each word's prior:
+
+```
+prior(word)        = freq_prior(word) × recency_factor(word)      # then normalized
+recency_factor(d)  = floor + (1 - floor) · (1 - exp(-d / τ))
+```
+
+- `d` = days since the word was last an answer (from `past-answers.csv`); never used → factor = 1.
+- Very recent (`d` small) → factor ≈ `floor` (heavily suppressed). Long ago (`d → ∞`) →
+  factor → 1 (no penalty), so old answers can resurface if frequency/entropy still rate them
+  highly.
+- `τ` (decay constant, default ≈ 365 days) and `floor` (default near 0) are advanced settings.
+
+This is a multiplicative factor on the existing prior (§5.6), composing cleanly with the
+frequency blend, and is **disabled in `PaperFaithful` mode** (the paper never excludes past
+answers). Setting `pastAnswerMode = HardExclude` collapses the factor to 0 for any used word;
+`Off` collapses it to 1.
+
+**Setting:** `pastAnswerMode = Off | RecencyWeighted (default for live play) | HardExclude`.
 
 ### 5.7 Guess-selection objective (improvement)
 
@@ -254,8 +282,9 @@ background thread and emit progress; never block the UI thread.
 - **Candidate list:** collapsible, shows the shrinking set + prior weights + count.
 - **Controls:** Undo, Reset, "I played a different word" (free-type guess + pattern), copy
   result.
-- **Settings:** engine mode, hard mode, word list, auto-exclude past answers, exploratory
-  threshold, prior sigmoid (advanced), theme.
+- **Settings:** engine mode, hard mode, word list, past-answer mode
+  (Off/RecencyWeighted/HardExclude) + decay τ and floor (advanced), exploratory threshold,
+  prior sigmoid (advanced), theme.
 - **Theming:** light/dark + color-blind palette.
 - **First launch:** matrix-build progress splash; warm launches instant via cache + hardcoded
   opener.
@@ -288,7 +317,8 @@ app-data on first run. Code-signing optional but recommended (SmartScreen).
    (B); pattern matrix + bincode cache; greedy entropy + deterministic tiebreak (C);
    configurable candidate pool (§2); **benchmark harness** → solve rate / avg / histogram;
    golden `tares` = 6.2315 test; reproduce the paper's >99% solve + average.
-2. **Improvements:** frequency priors (Ngram+BNC blend), expected-guesses objective + tiebreak,
+2. **Improvements:** frequency priors (Ngram+BNC blend), recency-weighted past-answer priors
+   (§5.6.1), expected-guesses objective + tiebreak,
    exploratory guessing + B&B pruning (E), hard mode, realized-bits reporting (D); harness
    acceptance gates (weighted+tiebreak ≥ greedy on both metrics).
 3. **Tauri shell + React UI:** tile board, suggestions, candidates, settings, theming;
@@ -308,6 +338,9 @@ advancing.
 4. **Word-list provenance:** bundle the original Wordle lists (personal project, likely not
    public); lists swappable by design; ship only the original set for now; add a
    "full-list-as-answers" safety toggle for live/curated puzzles.
+   Past answers handled via **recency-weighted priors** (§5.6.1), not a binary exclude:
+   `pastAnswerMode = Off | RecencyWeighted (default live) | HardExclude`; ships an updatable
+   `past-answers.csv` (date,word) from Wordle #1 onward.
 5. **Extra improvements adopted:** A (property/differential pattern tests), B (filter via
    re-run `compute_pattern`), C (deterministic tiebreak), D (realized-vs-expected bits in UI),
    E (branch-and-bound pruning for exploratory scoring).
@@ -319,6 +352,9 @@ advancing.
 - Reference projects (roget MIT/Apache; neofight78 MIT/Apache; rs-wordle-solver — check) used
   for *inspiration*; no code vendored without license confirmation.
 - Original Wordle word lists — user accepts bundling for this personal, non-public project.
+- Past-answers dataset (date,word) — community-sourced, informal/no formal license; factual
+  data but compilation is community-maintained. Acceptable for this personal project; flagged.
+  Living dataset — shipped as an updatable asset.
 
 ## 14. References
 
