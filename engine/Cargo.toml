@@ -1,0 +1,13 @@
+[package]
+name = "wordtropy-engine"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "wordtropy_engine"
+
+[dependencies]
+rayon.workspace = true
+serde.workspace = true
+bincode.workspace = true
