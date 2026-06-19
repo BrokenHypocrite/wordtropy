@@ -5,6 +5,10 @@ pub mod pattern;
 pub mod filter;
 pub mod entropy;
 pub mod matrix;
+pub mod priors;
+pub mod recency;
+pub mod scoring;
+pub mod explore;
 pub mod solver;
 
 #[cfg(test)]
