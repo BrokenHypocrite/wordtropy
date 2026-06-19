@@ -204,12 +204,14 @@ impl Session {
         let weights = self.candidate_weights();
         let cand_set: std::collections::HashSet<Word> = self.candidates.iter().copied().collect();
 
-        // Build the pool to score.
-        let pool: Vec<Word> = match self.cfg.mode {
-            EngineMode::GreedyEntropy => self.candidates.clone(),
-            EngineMode::WeightedTiebreak => {
-                guess_pool(&self.candidates, &self.guesses, &ExploreConfig::default()).into_owned()
-            }
+        // Build the pool to score. Exploration over the full dictionary only helps once we
+        // have feedback to split; for the opener (no history) the candidate pool is both
+        // sufficient and far cheaper, keeping launch responsive.
+        let explore = self.cfg.mode == EngineMode::WeightedTiebreak && !self.history.is_empty();
+        let pool: Vec<Word> = if explore {
+            guess_pool(&self.candidates, &self.guesses, &ExploreConfig::default()).into_owned()
+        } else {
+            self.candidates.clone()
         };
 
         let score_cfg = ScoreConfig::default();
