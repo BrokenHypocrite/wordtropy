@@ -33,7 +33,32 @@ Histograms:
   meets the spec §1 target of >99% solve and ~3.5 avg with plain greedy entropy. This validates
   the benchmark-first requirement: the improvement is measurable.
 
-## Next: Milestone 2 — improvements
-Frequency priors (Ngram+BNC blend), recency-weighted past-answer priors, expected-guesses
-objective + prior-aware tiebreak, exploratory guessing + B&B pruning, hard mode, realized-bits
-reporting, harness acceptance gates (weighted+tiebreak ≥ greedy on both metrics).
+## Milestone 2 — improvements (DONE)
+- Frequency-blended sigmoid priors: Google Books (3b1b) + OpenSubtitles (BNC mirrors dead;
+  OpenSubtitles substitutes as the conversational-English corpus — flagged for confirmation).
+- Recency-weighted past-answer priors: decay factor + dated loader. **Data corrected** — now the
+  real NYT played history (1,827 days, cigar..shout, public domain via TheDude53/wordle-answers),
+  replacing an earlier misleading file built from the discarded pre-NYT schedule.
+- Weighted Shannon entropy over prior mass.
+- Expected-guesses objective with prior-aware tiebreak (rewards guesses that can win now).
+- Exploratory guessing from the full dictionary with top-k pruning (improvement E).
+- Hard mode + EngineMode (GreedyEntropy | WeightedTiebreak); realized-bits helper.
+- Benchmark `--mode`/`--gate`; acceptance gate enforced.
+
+### Measured results (answer-set pool, all 2,315 secrets, max 6)
+| Mode | Solve rate | Avg guesses | Histogram (1..6, X=loss) |
+|---|---|---|---|
+| GreedyEntropy (M1 baseline) | 99.52% | 3.58 | 1,131,999,919,208,46, X=11 |
+| WeightedTiebreak (improved) | **100.00%** | **3.47** | 1,70,1205,924,107,8, X=0 |
+
+**Acceptance gate PASSED**: weighted ≥ greedy on both solve rate (+0.48pp, zero losses) and
+average guesses (−0.11). Avg 3.47 approaches the 3.42 DP optimum.
+
+Notes: benchmark runs with past-answer weighting OFF (secrets span the whole original answer set,
+so recency must not distort it). Recency is a live-play feature (M3 UI). `LAMBDA=0.5`,
+`threshold=2`, `top_k=50` defaults passed the gate without tuning.
+
+## Next: Milestone 3 — Tauri shell + React UI
+Tile board, suggestions panel (entropy, remaining count, est. guesses-to-go, could-be-answer
+badge, realized-vs-expected bits, past-answer indicator), candidate list, settings, theming;
+manual-assist flow end to end. First milestone needing e2e verification from the user.
