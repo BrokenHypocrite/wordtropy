@@ -58,6 +58,18 @@ Notes: benchmark runs with past-answer weighting OFF (secrets span the whole ori
 so recency must not distort it). Recency is a live-play feature (M3 UI). `LAMBDA=0.5`,
 `threshold=2`, `top_k=50` defaults passed the gate without tuning.
 
+### Post-M2 data corrections (user-flagged)
+- **past-answers.csv now from the authoritative NYT API** (`/svc/wordle/v2/<date>.json`), real
+  played history 2021-06-19..2026-06-19 (cigar..emoji), 100% coverage. Two earlier attempts (a
+  day-index file, then TheDude53 frozen Oct-2022) were the discarded pre-NYT schedule and
+  diverged from reality after 2022 — verified wrong via API spot-checks. 15 words reused by NYT.
+- **Today's answer excluded from recency**: `days_since` treats today-or-later as not-a-past
+  answer, so the current solution is never down-weighted/excluded.
+- **Vocabulary audit**: all 1,812 real NYT answers are in the 12,972 guess list (no guess-list
+  gap). Frequency sources yield no clean additions (names/contraction fragments). Added
+  `answers_current.txt` (2,356 = original 2,315 ∪ 41 NYT-promoted answers) for live play;
+  `answers.txt` unchanged for paper reproduction.
+
 ## Next: Milestone 3 — Tauri shell + React UI
 Tile board, suggestions panel (entropy, remaining count, est. guesses-to-go, could-be-answer
 badge, realized-vs-expected bits, past-answer indicator), candidate list, settings, theming;
