@@ -70,17 +70,17 @@ pub fn list_word_lists() -> Cmd<Vec<WordListInfo>> {
     Ok(vec![
         WordListInfo {
             id: "original".into(),
-            label: "Original (2,315 — reproduces the paper)".into(),
+            label: "Original".into(),
             count: load_answers().map(|v| v.len()).unwrap_or(0),
         },
         WordListInfo {
             id: "current".into(),
-            label: "Current (original + NYT additions)".into(),
+            label: "Current".into(),
             count: load_answers_current().map(|v| v.len()).unwrap_or(0),
         },
         WordListInfo {
             id: "full".into(),
-            label: "Full list as answers (safety)".into(),
+            label: "Full list".into(),
             count: load_guesses().map(|v| v.len()).unwrap_or(0),
         },
     ])

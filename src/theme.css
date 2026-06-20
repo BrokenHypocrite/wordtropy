@@ -333,6 +333,9 @@ input[type="number"] {
   padding: 5px 8px;
   font-size: 13px;
 }
+.settings select {
+  max-width: 200px;
+}
 
 .muted {
   color: var(--text-dim);

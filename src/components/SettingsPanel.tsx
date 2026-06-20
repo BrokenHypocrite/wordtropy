@@ -11,6 +11,9 @@ interface Props {
 const HARD_MODE_HELP =
   "Hard mode: every guess must reuse all revealed hints — greens stay in place and yellows must appear. Off lets the solver play any word for maximum information (recommended).";
 
+const POOL_HELP =
+  "Which words can be the answer. Original = the 2,315 pre-NYT answers (reproduces the paper). Current = original + words NYT has since used (recommended). Full list = any valid guess (safest, never excludes a real answer).";
+
 export function SettingsPanel({ settings, wordLists, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
@@ -34,11 +37,13 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
       </label>
 
       <label>
-        Answer pool
+        <span className="label-with-help" title={POOL_HELP}>
+          Answer pool <span className="muted">(?)</span>
+        </span>
         <select value={settings.pool} onChange={(e) => set("pool", e.target.value as Settings["pool"])}>
           {wordLists.map((wl) => (
             <option value={wl.id} key={wl.id}>
-              {wl.label} ({wl.count})
+              {wl.label} ({wl.count.toLocaleString()})
             </option>
           ))}
         </select>
