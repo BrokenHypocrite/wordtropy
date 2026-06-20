@@ -15,15 +15,6 @@ pub enum EngineMode {
     WeightedTiebreak,
 }
 
-/// Bits of information actually realized by observing pattern probability `p`.
-pub fn realized_bits(p_observed: f64) -> f64 {
-    if p_observed <= 0.0 {
-        0.0
-    } else {
-        -p_observed.log2()
-    }
-}
-
 /// Retain pool words consistent with every prior (guess, pattern) in `history` (hard mode).
 pub fn hard_mode_filter(pool: &[Word], history: &[(Word, Pattern)]) -> Vec<Word> {
     pool.iter()
@@ -203,13 +194,6 @@ mod tests {
         let r = play(&w("tares"), &w("tares"), vec![w("tares")], 6);
         assert!(r.solved);
         assert_eq!(r.guesses, 1);
-    }
-
-    #[test]
-    fn realized_bits_examples() {
-        assert!((realized_bits(0.5) - 1.0).abs() < 1e-12);
-        assert!((realized_bits(0.25) - 2.0).abs() < 1e-12);
-        assert_eq!(realized_bits(0.0), 0.0);
     }
 
     #[test]

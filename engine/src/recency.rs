@@ -29,24 +29,7 @@ pub fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
-/// Recency configuration for past-answer down-weighting.
-pub struct RecencyConfig {
-    pub tau: f64,
-    pub floor: f64,
-    pub today: i64,
-}
-
-impl Default for RecencyConfig {
-    fn default() -> Self {
-        RecencyConfig {
-            tau: 365.0,
-            floor: 0.02,
-            today: days_from_civil(2026, 6, 19),
-        }
-    }
-}
-
-/// Map of words to the day-number they were last an answer, plus a date→word index.
+/// Map of words to the day-number they were last an answer, plus a date to word index.
 pub struct PastAnswers {
     used: HashMap<Word, i64>,
     by_day: HashMap<i64, Word>,

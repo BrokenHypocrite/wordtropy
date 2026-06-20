@@ -34,10 +34,17 @@ API on launch, appending new dates; it is a living, swappable asset.
 
 ## Licensing
 
-These are the original Wordle word lists, extracted from the pre-NYT game source and widely
-mirrored. NYT now owns Wordle. Bundled here for a **personal, non-public project** with the
-user's explicit acceptance. Not legal advice. If this project is ever distributed publicly,
-revisit list provenance. Lists are swappable by design.
+- **Code**: MIT (see the repository `LICENSE`).
+- `freq_subs.tsv`: derived from OpenSubtitles frequencies (hermitdave/FrequencyWords),
+  licensed **CC-BY-SA-4.0**; this file remains under CC-BY-SA-4.0 with attribution.
+- `freq_google.tsv`: from 3Blue1Brown's `freq_map.json` (MIT) and Google Books Ngram (open).
+- `answers.txt`, `guesses.txt`, `answers_current.txt`: the original Wordle word lists, widely
+  mirrored; plain word lists carry little to no copyright.
+- `past-answers.csv`: factual date-to-word records from the public NYT Wordle API; facts are not
+  copyrightable.
+
+Wordle is a game by The New York Times; this project is not affiliated with NYT. Word lists are
+swappable by design. Not legal advice.
 
 ## NYT drift note
 

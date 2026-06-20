@@ -11,7 +11,7 @@ use crate::pattern::{compute_pattern, Pattern, Tile, ALL_GREEN, NUM_PATTERNS};
 use crate::priors::Priors;
 use crate::recency::{recency_factor, PastAnswers};
 use crate::scoring::{expected_guesses, expected_guesses_2ply, expected_guesses_from_row, ScoreConfig};
-use crate::solver::EngineMode;
+use crate::solver::{hard_mode_filter, EngineMode};
 use crate::words::{load_answers, load_answers_current, load_guesses, Word};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -351,14 +351,18 @@ impl Session {
     }
 
     /// Guess row indices to score during exploration (matrix path): a top-k entropy prune of the
-    /// full guess list unioned with the candidates, mirroring explore::guess_pool.
-    fn explore_rows(&self, m: &PatternMatrix) -> Vec<usize> {
+    /// `source` guess list unioned with the candidates, mirroring explore::guess_pool.
+    fn explore_rows(&self, m: &PatternMatrix, source: &[Word]) -> Vec<usize> {
         let cfg = ExploreConfig::default();
         if self.candidates.len() <= cfg.threshold {
             return self.candidates.iter().map(|c| self.guess_index[c]).collect();
         }
-        let mut scored: Vec<(f64, usize)> = (0..self.guesses.len())
-            .map(|gr| (entropy_from_row(m.row(gr), &self.cand_cols), gr))
+        let mut scored: Vec<(f64, usize)> = source
+            .iter()
+            .map(|w| {
+                let gr = self.guess_index[w];
+                (entropy_from_row(m.row(gr), &self.cand_cols), gr)
+            })
             .collect();
         scored.sort_by(|a, b| {
             b.0.partial_cmp(&a.0)
@@ -384,10 +388,18 @@ impl Session {
         cfg: &ScoreConfig,
         explore: bool,
     ) -> Vec<Suggestion> {
+        // In hard mode you may only guess words consistent with all revealed feedback, so the
+        // exploration pool is restricted; otherwise it is the full guess list.
+        let hard = if self.cfg.hard_mode {
+            Some(hard_mode_filter(&self.guesses, &self.history))
+        } else {
+            None
+        };
+        let source: &[Word] = hard.as_deref().unwrap_or(&self.guesses);
         match self.matrix.as_ref().filter(|_| self.use_matrix()) {
             Some(m) => {
                 let rows: Vec<usize> = if explore {
-                    self.explore_rows(m)
+                    self.explore_rows(m, source)
                 } else {
                     self.candidates.iter().map(|c| self.guess_index[c]).collect()
                 };
@@ -408,7 +420,7 @@ impl Session {
             }
             None => {
                 let pool: Vec<Word> = if explore {
-                    guess_pool(&self.candidates, &self.guesses, &ExploreConfig::default()).into_owned()
+                    guess_pool(&self.candidates, source, &ExploreConfig::default()).into_owned()
                 } else {
                     self.candidates.clone()
                 };
@@ -836,6 +848,34 @@ mod tests {
         mat2.submit(w("adieu"), compute_pattern(&w("adieu"), &w("point")));
         plain2.submit(w("adieu"), compute_pattern(&w("adieu"), &w("point")));
         assert_suggestions_match(&mat2.suggest(8), &plain2.suggest(8));
+    }
+
+    #[test]
+    fn hard_mode_restricts_suggestions_to_consistent_words() {
+        let list = vec![
+            w("plant"), w("crane"), w("slate"), w("point"), w("brick"), w("grace"),
+            w("trace"), w("adieu"), w("mirth"), w("frown"), w("shine"), w("about"),
+        ];
+        let mut cfg = test_cfg(EngineMode::WeightedTiebreak, PastAnswerMode::Off);
+        cfg.hard_mode = true;
+        let mut s = Session::with_lists(
+            list.clone(),
+            list.clone(),
+            Priors::load_default(),
+            PastAnswers::parse("date,word\n"),
+            cfg,
+        );
+        let obs = compute_pattern(&w("trace"), &w("plant"));
+        s.submit(w("trace"), obs);
+        for sug in s.suggest(12) {
+            let g = Word::parse(&sug.word).unwrap();
+            assert_eq!(
+                compute_pattern(&w("trace"), &g),
+                obs,
+                "hard mode suggested an inconsistent word: {}",
+                sug.word
+            );
+        }
     }
 
     #[test]

@@ -71,6 +71,8 @@ Prerequisites: [Rust](https://rustup.rs), [Node 20+](https://nodejs.org), and
 friends; see the Tauri docs).
 
 ```bash
+git clone https://github.com/BrokenHypocrite/wordtropy.git
+cd wordtropy
 pnpm install
 pnpm tauri dev      # run the app in development
 pnpm tauri build    # build installers for the current OS
@@ -118,8 +120,16 @@ artifacts.
 Data provenance and licensing for the bundled word lists, frequencies, and answer history are
 documented in [`engine/assets/SOURCES.md`](engine/assets/SOURCES.md).
 
-## License & status
+## License
 
-A personal, non-commercial project. Wordle is a New York Times game; the bundled word lists and
-answer data belong to their respective owners (see `engine/assets/SOURCES.md`). Not affiliated
-with NYT.
+The Wordtropy **source code** is released under the [MIT License](LICENSE).
+
+Bundled **data assets keep their own licenses** (see
+[`engine/assets/SOURCES.md`](engine/assets/SOURCES.md)):
+
+- `engine/assets/freq_subs.tsv` (OpenSubtitles frequencies) is **CC-BY-SA-4.0**.
+- `engine/assets/freq_google.tsv` comes from 3Blue1Brown's data (MIT) and Google Books Ngram.
+- The Wordle word lists and the NYT answer history are factual game data, widely mirrored.
+
+Wordle is a game by The New York Times. This project is not affiliated with, endorsed by, or
+sponsored by NYT.
