@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
 import type { CandidatesView, GameView, Settings, Suggestion, Tile, WordListInfo } from "./types";
+import { Cheat } from "./components/Cheat";
 import { Logo } from "./components/Logo";
 import { TileBoard, type CurrentRow } from "./components/TileBoard";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
@@ -166,13 +167,16 @@ export function App() {
           </div>
         </div>
         <TileBoard rows={view.rows} current={editing ? current : null} onCycleTile={cycleTile} />
-        <Controls
-          canSubmit={canSubmit}
-          canUndo={view.rows.length > 0}
-          onSubmit={doSubmit}
-          onUndo={doUndo}
-          onReset={doReset}
-        />
+        <div className="controls">
+          <Controls
+            canSubmit={canSubmit}
+            canUndo={view.rows.length > 0}
+            onSubmit={doSubmit}
+            onUndo={doUndo}
+            onReset={doReset}
+          />
+          <Cheat />
+        </div>
         {view.solved ? (
           <p className="solved">Solved in {view.rows.length}! 🎉</p>
         ) : (

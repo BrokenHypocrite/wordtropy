@@ -420,3 +420,43 @@ input[type="text"] {
 .candidate .weight {
   cursor: help;
 }
+.cand-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+/* Cheat modal. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  max-width: 360px;
+  text-align: center;
+}
+.modal h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.modal .controls {
+  justify-content: center;
+  margin-top: 14px;
+}
+.cheat-word {
+  font-size: 34px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--green);
+}

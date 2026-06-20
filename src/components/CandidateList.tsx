@@ -22,14 +22,17 @@ export function CandidateList({ cands }: Props) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<SortKey>("weight");
+  const [hidePast, setHidePast] = useState(false);
   const total = cands?.total ?? 0;
 
   const shown = useMemo(() => {
     if (!cands) return [];
     const f = filter.trim().toLowerCase();
-    const filtered = f ? cands.words.filter((w) => w.word.includes(f)) : cands.words;
+    let filtered = cands.words;
+    if (hidePast) filtered = filtered.filter((w) => w.pastAnswer === null);
+    if (f) filtered = filtered.filter((w) => w.word.includes(f));
     return sortWords(filtered, sort);
-  }, [cands, filter, sort]);
+  }, [cands, filter, sort, hidePast]);
 
   return (
     <div className="panel">
@@ -42,7 +45,7 @@ export function CandidateList({ cands }: Props) {
           <div className="cand-controls">
             <input
               type="text"
-              placeholder="Filter…"
+              placeholder="Search letters…"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -51,6 +54,17 @@ export function CandidateList({ cands }: Props) {
               <option value="alpha">Sort: A–Z</option>
             </select>
           </div>
+          <label className="cand-toggle" title="Hide answers NYT has already used (today's answer is kept).">
+            <span className="toggle">
+              <input
+                type="checkbox"
+                checked={hidePast}
+                onChange={(e) => setHidePast(e.target.checked)}
+              />
+              <span className="switch" />
+            </span>
+            <span className="muted">Hide past answers</span>
+          </label>
           <div className="candidate-list">
             {shown.map((w) => (
               <div className="candidate" key={w.word}>

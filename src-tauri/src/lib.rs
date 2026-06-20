@@ -27,6 +27,7 @@ pub fn run() {
             commands::submit_guess,
             commands::undo,
             commands::candidates,
+            commands::todays_word,
             commands::ensure_matrix,
         ])
         .run(tauri::generate_context!())

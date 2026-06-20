@@ -134,6 +134,14 @@ pub fn candidates(
     with_session(&state, session, |s| s.candidates(limit))
 }
 
+/// Reveal today's answer from the bundled NYT history (the "cheat"). `None` if today's date
+/// isn't in the shipped data yet (it may lag the live puzzle).
+#[tauri::command]
+pub fn todays_word(today: i64) -> Cmd<Option<String>> {
+    use wordtropy_engine::recency::PastAnswers;
+    Ok(PastAnswers::load_default().word_on(today).map(|w| w.as_str()))
+}
+
 /// Warm-up hook for the first-launch splash; emits progress and completes. (The session
 /// computes patterns on demand, so there is no heavy matrix to build in M3.)
 #[tauri::command]

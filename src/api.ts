@@ -32,6 +32,8 @@ export const submitGuess = (session: number, guess: string, pattern: Tile[]) =>
 export const undo = (session: number) => invoke<GameView>("undo", { session });
 export const candidates = (session: number, limit: number) =>
   invoke<CandidatesView>("candidates", { session, limit });
+export const todaysWord = (today: number) =>
+  invoke<string | null>("todays_word", { today });
 export const ensureMatrix = (listId: string) =>
   invoke<void>("ensure_matrix", { listId });
 

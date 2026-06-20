@@ -32,15 +32,17 @@ impl Default for RecencyConfig {
     }
 }
 
-/// Map of words to the day-number they were last an answer.
+/// Map of words to the day-number they were last an answer, plus a date→word index.
 pub struct PastAnswers {
     used: HashMap<Word, i64>,
+    by_day: HashMap<i64, Word>,
 }
 
 impl PastAnswers {
     /// Parse a `date,word` CSV (ISO dates, header skipped).
     pub fn parse(csv: &str) -> PastAnswers {
         let mut used = HashMap::new();
+        let mut by_day = HashMap::new();
         for line in csv.lines() {
             if line.starts_with("date,") || line.trim().is_empty() {
                 continue;
@@ -65,9 +67,15 @@ impl PastAnswers {
                 let day = days_from_civil(y, m, d);
                 let entry = used.entry(w).or_insert(day);
                 *entry = (*entry).max(day);
+                by_day.insert(day, w);
             }
         }
-        PastAnswers { used }
+        PastAnswers { used, by_day }
+    }
+
+    /// The answer for a given day-number, if known (date→word).
+    pub fn word_on(&self, day: i64) -> Option<Word> {
+        self.by_day.get(&day).copied()
     }
 
     /// Default past-answers from the vendored CSV.
@@ -137,6 +145,14 @@ mod tests {
         assert_eq!(pa.days_since(&w("cigar"), today), Some(today - 18797));
         assert_eq!(pa.days_since(&w("zzzzz"), today), None); // future use
         assert_eq!(pa.days_since(&w("never"), today), None); // never used
+    }
+
+    #[test]
+    fn word_on_reverse_lookup() {
+        let pa = PastAnswers::parse("date,word\n2026-06-19,emoji\n2021-06-19,cigar\n");
+        assert_eq!(pa.word_on(days_from_civil(2026, 6, 19)), Some(w("emoji")));
+        assert_eq!(pa.word_on(days_from_civil(2021, 6, 19)), Some(w("cigar")));
+        assert_eq!(pa.word_on(days_from_civil(2030, 1, 1)), None);
     }
 
     #[test]
