@@ -88,9 +88,11 @@ body,
   min-height: 0;
 }
 
-/* Board side stays put; only the right column scrolls. */
+/* The board sits at the top of the left column; the left only scrolls if Settings is
+   expanded on a short window. The right column scrolls for long suggestion/candidate lists. */
 .col.left {
-  overflow: hidden;
+  overflow-y: auto;
+  padding-right: 6px;
 }
 .col.right {
   overflow-y: auto;

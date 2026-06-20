@@ -182,14 +182,14 @@ export function App() {
         ) : (
           <p className="muted">{answersLabel(remaining)}</p>
         )}
+        {settings && (
+          <SettingsPanel settings={settings} wordLists={wordLists} onChange={applySettings} />
+        )}
       </div>
 
       <div className="col right">
         <SuggestionsPanel suggestions={suggestions} loading={loading} onPick={pickSuggestion} />
         <CandidateList cands={cands} />
-        {settings && (
-          <SettingsPanel settings={settings} wordLists={wordLists} onChange={applySettings} />
-        )}
       </div>
     </div>
   );
