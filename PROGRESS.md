@@ -88,4 +88,24 @@ so recency must not distort it). Recency is a live-play feature (M3 UI). `LAMBDA
 **Needs user e2e:** launch and play a manual-assist game (see handoff). Practice board is M4;
 optimal mode + packaging are M5.
 
-## Next: Milestone 4 — practice board + opener precompute + instant startup.
+## Milestone 4 — practice board, perf, live refresh (CODE COMPLETE; awaiting user e2e)
+- **Practice board**: Assist/Practice mode switch (centered in the title bar). Practice picks a
+  hidden secret, auto-colors typed guesses (engine computes the pattern), reveals on win/loss,
+  with suggestions/candidates as hints and a peek button. Realized-bits hidden in practice.
+- **Two-step lookahead** (optional setting): depth-2 refinement of the suggestion shortlist;
+  bounded (<=1500 candidates, skipped on the opener).
+- **Cached opener**: first-move suggestions cached per (pool, mode, two_step); repeat new games
+  are instant.
+- **Full pattern-matrix integration**: ensure_matrix builds the active pool's matrix (rayon,
+  progress), caches to app-data (keyed by list hashes), loads on warm launch, and attaches it to
+  sessions. All scoring (suggest/candidates/exploration/two-step) uses matrix rows when present,
+  proven equal to the compute_pattern path by equivalence tests. First-launch build splash.
+- **NYT-API launch refresh**: background thread fetches missing daily answers, persists to
+  app-data, merges over the bundled history; recency + cheat stay current (offline-safe).
+- Custom frameless title bar (Info opens a Help/About window with how-to, theory, sources);
+  themed scrollbars; collapsible suggestions/candidates/settings; many UI refinements.
+- 79 tests pass (74 engine + 3 golden + 1 bench + 1 tauri). All headless checks green.
+
+**Needs user e2e:** first-launch build splash, practice board, and the matrix-accelerated speed.
+
+## Next: Milestone 5 — optional optimal (DP) mode, packaging/signing (installer).
