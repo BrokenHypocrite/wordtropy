@@ -16,7 +16,12 @@ function openHelp() {
   w.once("tauri://error", () => {});
 }
 
-export function Titlebar() {
+interface Props {
+  mode: "assist" | "practice";
+  onMode: (m: "assist" | "practice") => void;
+}
+
+export function Titlebar({ mode, onMode }: Props) {
   const win = getCurrentWindow();
   return (
     <div className="titlebar" data-tauri-drag-region>
@@ -25,6 +30,14 @@ export function Titlebar() {
         <span className="tb-title" data-tauri-drag-region>
           Wordtropy
         </span>
+      </div>
+      <div className="tb-center mode-switch">
+        <button className={mode === "assist" ? "active" : ""} onClick={() => onMode("assist")}>
+          Assist
+        </button>
+        <button className={mode === "practice" ? "active" : ""} onClick={() => onMode("practice")}>
+          Practice
+        </button>
       </div>
       <div className="tb-right">
         <button className="tb-btn" title="About & how to use" aria-label="About" onClick={openHelp}>

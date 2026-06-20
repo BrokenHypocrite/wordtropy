@@ -183,7 +183,7 @@ export function App() {
 
   return (
     <>
-      <Titlebar />
+      <Titlebar mode={mode} onMode={switchMode} />
       <div className="app">
         <div className="col left">
         <div className="brand">
@@ -192,17 +192,6 @@ export function App() {
             <h1>WORDTROPY</h1>
             <p className="subtitle">Information-theory Wordle solver</p>
           </div>
-        </div>
-        <div className="mode-switch">
-          <button className={mode === "assist" ? "active" : ""} onClick={() => switchMode("assist")}>
-            Assist
-          </button>
-          <button
-            className={mode === "practice" ? "active" : ""}
-            onClick={() => switchMode("practice")}
-          >
-            Practice
-          </button>
         </div>
         <TileBoard
           rows={view.rows}

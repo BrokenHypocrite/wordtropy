@@ -15,11 +15,10 @@
         "label": "main",
         "title": "Wordtropy",
         "width": 850,
-        "height": 950,
+        "height": 1000,
         "minWidth": 850,
         "maxWidth": 850,
-        "minHeight": 900,
-        "maxHeight": 1200,
+        "minHeight": 1000,
         "resizable": true,
         "decorations": false
       }

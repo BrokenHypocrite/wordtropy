@@ -76,6 +76,7 @@ body,
 
 /* Custom (frameless) title bar. */
 .titlebar {
+  position: relative;
   flex: none;
   height: 36px;
   display: flex;
@@ -85,6 +86,16 @@ body,
   border-bottom: 1px solid var(--border);
   padding: 0 4px 0 10px;
   user-select: none;
+}
+.tb-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.tb-center button {
+  padding: 4px 14px;
+  font-size: 12px;
 }
 .tb-left {
   display: flex;
