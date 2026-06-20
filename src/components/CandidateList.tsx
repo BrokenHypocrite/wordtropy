@@ -51,7 +51,7 @@ export function CandidateList({ cands }: Props) {
   }, [cands, filter, sort, hidePast]);
 
   return (
-    <div className="panel">
+    <div className={open ? "panel grow" : "panel"}>
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
         {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
         <ListTree className="icon" /> Candidates ({total.toLocaleString()})

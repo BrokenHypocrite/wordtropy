@@ -14,7 +14,6 @@ pub struct Settings {
     pub pool: String,            // "original" | "current" | "full"
     pub past_answer_mode: String, // "off" | "recency" | "hardExclude"
     pub theme: String,           // "light" | "dark" | "colorblind"
-    pub top_n: usize,
 }
 
 impl Default for Settings {
@@ -25,7 +24,6 @@ impl Default for Settings {
             pool: "current".into(),
             past_answer_mode: "recency".into(),
             theme: "dark".into(),
-            top_n: 10,
         }
     }
 }

@@ -10,6 +10,7 @@ import { Controls } from "./components/Controls";
 import { SettingsPanel } from "./components/SettingsPanel";
 
 const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0 };
+const TOP_N = 10;
 
 function freshRow(): CurrentRow {
   return { letters: ["", "", "", "", ""], tiles: ["gray", "gray", "gray", "gray", "gray"] };
@@ -33,30 +34,24 @@ export function App() {
   const [current, setCurrent] = useState<CurrentRow>(freshRow());
   const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(
-    async (id: number, topN: number) => {
-      setLoading(true);
-      try {
-        const [sug, cv] = await Promise.all([api.suggest(id, topN), api.candidates(id, 20000)]);
-        setSuggestions(sug);
-        setCands(cv);
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+  const refresh = useCallback(async (id: number) => {
+    setLoading(true);
+    try {
+      const [sug, cv] = await Promise.all([api.suggest(id, TOP_N), api.candidates(id, 20000)]);
+      setSuggestions(sug);
+      setCands(cv);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const startGame = useCallback(
-    async (s: Settings) => {
-      const id = await api.newGame();
-      setSession(id);
-      setView(EMPTY_VIEW);
-      setCurrent(freshRow());
-      await refresh(id, s.topN);
-    },
-    [refresh]
-  );
+  const startGame = useCallback(async () => {
+    const id = await api.newGame();
+    setSession(id);
+    setView(EMPTY_VIEW);
+    setCurrent(freshRow());
+    await refresh(id);
+  }, [refresh]);
 
   // Initial load.
   useEffect(() => {
@@ -64,7 +59,7 @@ export function App() {
       const [s, wl] = await Promise.all([api.getSettings(), api.listWordLists()]);
       setSettings(s);
       setWordLists(wl);
-      await startGame(s);
+      await startGame();
     })();
   }, [startGame]);
 
@@ -77,7 +72,7 @@ export function App() {
     async (s: Settings) => {
       setSettings(s);
       await api.setSettings(s);
-      await startGame(s);
+      await startGame();
     },
     [startGame]
   );
@@ -89,7 +84,7 @@ export function App() {
     const gv = await api.submitGuess(session, word, current.tiles);
     setView(gv);
     setCurrent(freshRow());
-    await refresh(session, settings.topN);
+    await refresh(session);
   }, [session, settings, current, refresh]);
 
   const doUndo = useCallback(async () => {
@@ -97,7 +92,7 @@ export function App() {
     const gv = await api.undo(session);
     setView(gv);
     setCurrent(freshRow());
-    await refresh(session, settings.topN);
+    await refresh(session);
   }, [session, settings, refresh]);
 
   const doReset = useCallback(async () => {
@@ -106,7 +101,7 @@ export function App() {
     setSession(id);
     setView(EMPTY_VIEW);
     setCurrent(freshRow());
-    await refresh(id, settings.topN);
+    await refresh(id);
   }, [session, settings, refresh]);
 
   const cycleTile = useCallback((i: number) => {

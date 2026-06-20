@@ -47,7 +47,6 @@ export interface Settings {
   pool: "original" | "current" | "full";
   pastAnswerMode: "off" | "recency" | "hardExclude";
   theme: "light" | "dark" | "colorblind";
-  topN: number;
 }
 
 export interface WordListInfo {

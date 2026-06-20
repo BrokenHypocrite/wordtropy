@@ -88,15 +88,17 @@ body,
   min-height: 0;
 }
 
-/* The board sits at the top of the left column; the left only scrolls if Settings is
-   expanded on a short window. The right column scrolls for long suggestion/candidate lists. */
-.col.left {
-  overflow-y: auto;
-  padding-right: 6px;
-}
+/* Neither column scrolls: everything fits the window. The only scroll area is the candidate
+   word list, which grows to fill the right column when expanded. */
+.col.left,
 .col.right {
-  overflow-y: auto;
-  padding-right: 6px;
+  overflow: hidden;
+}
+.col.right .panel.grow {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .icon {
@@ -273,11 +275,15 @@ button:disabled {
 }
 
 .candidate-list {
-  max-height: 280px;
-  overflow: auto;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding-right: 6px;
+}
+.panel.grow .candidate-list {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .candidate {
   display: flex;
@@ -435,9 +441,6 @@ input[type="text"] {
   border-radius: 5px;
   padding: 5px 8px;
   font-size: 13px;
-}
-.candidate-list {
-  max-height: 360px;
 }
 .candidate .weight {
   cursor: help;

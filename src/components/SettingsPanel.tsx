@@ -79,17 +79,6 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
         </select>
       </label>
 
-      <label>
-        Suggestions shown
-        <input
-          type="number"
-          min={1}
-          max={25}
-          value={settings.topN}
-          onChange={(e) => set("topN", Math.max(1, Math.min(25, Number(e.target.value))))}
-        />
-      </label>
-
           <p className="muted">Changing engine, pool, or past-answer mode starts a new game.</p>
         </>
       )}
