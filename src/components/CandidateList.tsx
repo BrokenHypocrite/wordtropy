@@ -9,10 +9,10 @@ interface Props {
 type SortKey = "weight" | "entropy" | "prior" | "alpha";
 
 const HELP = {
-  info: "Expected information (bits) gained if you guess this word now — higher splits the remaining set more.",
+  info: "Expected information (bits) gained if you guess this word now; higher splits the remaining set more.",
   freq: "Word-frequency prior (how common the word is in English).",
   likely:
-    "Likelihood that this is the answer — frequency reduced if it was recently a Wordle answer. Higher = more likely.",
+    "Likelihood that this is the answer; frequency reduced if it was recently a Wordle answer. Higher = more likely.",
 };
 
 function sortWords(words: WeightedWord[], key: SortKey): WeightedWord[] {
@@ -94,13 +94,13 @@ export function CandidateList({ cands }: Props) {
                 <span className="w">
                   {w.word}
                   {w.pastAnswer && (
-                    <span className="badge past" title={`previously an answer — used ${w.pastAnswer.daysAgo}d ago`}>
+                    <span className="badge past" title={`previously an answer, used ${w.pastAnswer.daysAgo}d ago`}>
                       <History className="icon" />
                     </span>
                   )}
                 </span>
                 <span className="cstats">
-                  <span title={HELP.info}>{w.entropy === null ? "—" : w.entropy.toFixed(2)}</span>
+                  <span title={HELP.info}>{w.entropy === null ? "-" : w.entropy.toFixed(2)}</span>
                   <span title={HELP.freq}>{(w.prior * 100).toFixed(0)}</span>
                   <span title={HELP.likely}>{(w.weight * 100).toFixed(1)}</span>
                 </span>

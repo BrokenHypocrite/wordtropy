@@ -12,7 +12,7 @@ function openHelp() {
     minWidth: 520,
     minHeight: 480,
   });
-  // If a help window already exists, creation errors — ignore it.
+  // If a help window already exists, creation errors, so ignore it.
   w.once("tauri://error", () => {});
 }
 

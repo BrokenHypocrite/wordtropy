@@ -1,4 +1,4 @@
-//! Tauri command surface (IPC). No solving logic here — delegates to the engine session.
+//! Tauri command surface (IPC). No solving logic here; delegates to the engine session.
 
 use crate::state::{AppState, Settings, SessionId};
 use std::sync::Mutex;

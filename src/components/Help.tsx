@@ -30,19 +30,26 @@ export function Help() {
 
       <h2>How to use it</h2>
       <ol>
-        <li>Play Wordle wherever you like (the real NYT puzzle, an archive, a clone).</li>
         <li>
-          Mirror each result here: type your guess, then click each tile to cycle its color —
-          gray → yellow → green — to match what the game showed. Press <b>Enter</b> to submit the row.
+          Play Wordle wherever you like: the real NYT puzzle, an archive, a clone, or a Discord
+          Wordle bot.
         </li>
         <li>
-          The <b>Suggestions</b> panel ranks the best next guesses. Click one to fill the row.
-          Each shows expected information (bits) and an estimate of how many guesses remain; an{" "}
-          <b>answer</b> badge means it could be the secret, and a clock badge means it was a past answer.
+          Enter your guess one of two ways: <b>type it</b> on your keyboard, or <b>click one of the
+          top Suggestions</b> to drop that word straight into the board.
+        </li>
+        <li>
+          Click each tile to cycle its color (gray, yellow, green) so the row matches what the game
+          showed you, then press <b>Enter</b> to submit it.
+        </li>
+        <li>
+          The <b>Suggestions</b> panel ranks the best next guesses. Each shows expected information
+          (bits) and an estimate of how many guesses remain. An <b>answer</b> badge means it could
+          be the secret, and a clock badge means it was a past answer.
         </li>
         <li>
           The <b>Candidates</b> panel lists every word still possible, with its likelihood,
-          frequency, and expected information — searchable and sortable.
+          frequency, and expected information. It is searchable and sortable.
         </li>
         <li>Use Undo to take back a row, Reset to start over, and the eye button to peek at today's answer.</li>
       </ol>
@@ -51,7 +58,7 @@ export function Help() {
       <p>
         Each guess partitions the remaining possible answers into buckets by the color pattern it
         would produce. A guess's <b>entropy</b> is the expected number of bits of information it
-        reveals — higher entropy means it splits the possibilities more evenly and shrinks the
+        reveals. Higher entropy means it splits the possibilities more evenly and shrinks the
         search space faster. Picking the highest-entropy word each turn is the method from the
         Aladaileh et al. paper this app is built on.
       </p>
@@ -65,7 +72,7 @@ export function Help() {
         </li>
         <li>
           <b>Recency weighting:</b> NYT rarely reuses a recent answer, so previously-used words are
-          down-weighted with an age-based decay — today's answer is never penalized.
+          down-weighted with an age-based decay. Today's answer is never penalized.
         </li>
         <li>
           <b>Expected-guesses objective:</b> instead of raw entropy, the solver minimizes the
@@ -85,11 +92,11 @@ export function Help() {
       <ul className="sources">
         <li>
           Aladaileh, Stephens, Alqaisi, Wu (2026), <i>Solving Wordle Using Information Theory</i>,
-          NEJCS —{" "}
+          NEJCS:{" "}
           <Link href="https://orb.binghamton.edu/nejcs/vol8/iss1/6">orb.binghamton.edu</Link>
         </li>
         <li>
-          3Blue1Brown, <i>Solving Wordle using information theory</i> —{" "}
+          3Blue1Brown, <i>Solving Wordle using information theory</i>:{" "}
           <Link href="https://www.youtube.com/watch?v=v68zYyaEmEA">youtube.com</Link>
         </li>
         <li>
@@ -97,19 +104,19 @@ export function Help() {
           ~3.42 optimum).
         </li>
         <li>
-          Pattern-computation reference: jonhoo/roget —{" "}
+          Pattern-computation reference, jonhoo/roget:{" "}
           <Link href="https://github.com/jonhoo/roget">github.com/jonhoo/roget</Link>
         </li>
         <li>
-          Word lists (original Wordle) — cfreshman gist —{" "}
+          Word lists (original Wordle), cfreshman gist:{" "}
           <Link href="https://gist.github.com/cfreshman/a03ef2cba789d8cf00c08f767e0fad7b">gist</Link>
         </li>
         <li>
-          Daily answer history — the official NYT Wordle API —{" "}
+          Daily answer history, the official NYT Wordle API:{" "}
           <Link href="https://www.nytimes.com/games/wordle/index.html">nytimes.com</Link>
         </li>
         <li>
-          Frequencies — Google Books Ngram (via 3b1b) and OpenSubtitles —{" "}
+          Frequencies, Google Books Ngram (via 3b1b) and OpenSubtitles:{" "}
           <Link href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</Link>
         </li>
       </ul>

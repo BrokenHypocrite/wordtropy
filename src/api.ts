@@ -15,7 +15,7 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) =>
   invoke<void>("set_settings", { settings });
 export const listWordLists = () => invoke<WordListInfo[]>("list_word_lists");
-/** Local civil date as a day-number since the Unix epoch — matches the engine's
+/** Local civil date as a day-number since the Unix epoch; matches the engine's
  *  days_from_civil and NYT's local-midnight puzzle rollover (not UTC). */
 export const localToday = (): number => {
   const n = new Date();

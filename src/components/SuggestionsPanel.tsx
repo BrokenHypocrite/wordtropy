@@ -8,7 +8,7 @@ interface Props {
 }
 
 function pastTitle(days: number): string {
-  return `previously a Wordle answer — used ${days} day${days === 1 ? "" : "s"} ago`;
+  return `previously a Wordle answer, used ${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 export function SuggestionsPanel({ suggestions, loading, onPick }: Props) {
@@ -19,7 +19,7 @@ export function SuggestionsPanel({ suggestions, loading, onPick }: Props) {
       </h2>
       {loading && <p className="muted">Thinking…</p>}
       {!loading && suggestions.length === 0 && (
-        <p className="muted">No candidates left — check the tile colors.</p>
+        <p className="muted">No candidates left. Check the tile colors.</p>
       )}
       {suggestions.map((s) => (
         <div className="suggestion" key={s.word} onClick={() => onPick(s.word)}>

@@ -9,7 +9,7 @@ interface Props {
 }
 
 const HARD_MODE_HELP =
-  "Hard mode: every guess must reuse all revealed hints — greens stay in place and yellows must appear. Off lets the solver play any word for maximum information (recommended).";
+  "Hard mode: every guess must reuse all revealed hints; greens stay in place and yellows must appear. Off lets the solver play any word for maximum information (recommended).";
 
 const POOL_HELP =
   "Which words can be the answer. Original = the 2,315 pre-NYT answers (reproduces the paper). Current = original + words NYT has since used (recommended). Full list = any valid guess (safest, never excludes a real answer).";

@@ -18,8 +18,8 @@ export function Cheat() {
       <button
         className="cheat-btn"
         onClick={() => setStage("confirm")}
-        title="Cheat — reveal today's answer"
-        aria-label="Cheat — reveal today's answer"
+        title="Cheat: reveal today's answer"
+        aria-label="Cheat: reveal today's answer"
       >
         <Eye className="icon" />
       </button>
@@ -48,7 +48,7 @@ export function Cheat() {
             ) : (
               <>
                 <p className="muted">
-                  Today's answer isn't in the bundled history yet — refresh the past-answers data.
+                  Today's answer isn't in the bundled history yet. Refresh the past-answers data.
                 </p>
                 <div className="controls">
                   <button onClick={() => setStage("closed")}>Close</button>
