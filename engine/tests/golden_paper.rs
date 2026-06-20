@@ -1,7 +1,7 @@
 //! Reproduces the paper's headline opener results from the vendored original lists.
 //!
 //! The paper (Figure 8) reports `tares` = 6.231549 over its copy of the 12,972-word list.
-//! Our vendored copy (see engine/assets/SOURCES.md) yields `tares` = 6.194 — a ~0.6% offset
+//! Our vendored copy (see engine/assets/SOURCES.md) yields `tares` = 6.194, a ~0.6% offset
 //! that reflects minor membership differences between list copies, not a method difference.
 //! The qualitative reproduction is exact: `tares` is the #1 opener and the top-4 ordering
 //! (tares, lares, rales, rates) matches the paper. We anchor the regression on our own list's

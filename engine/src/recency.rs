@@ -123,7 +123,7 @@ impl PastAnswers {
 
     /// Days since `w` was last used as of `today`; `None` if never used, or last used today or
     /// later. Today's answer is the *current* puzzle, not a spent past answer, so it must not be
-    /// penalized or excluded — only strictly-past uses count.
+    /// penalized or excluded; only strictly-past uses count.
     pub fn days_since(&self, w: &Word, today: i64) -> Option<i64> {
         let used = *self.used.get(w)?;
         let d = today - used;
