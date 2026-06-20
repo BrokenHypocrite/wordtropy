@@ -280,12 +280,32 @@ button:disabled {
 .candidate {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   font-size: 13px;
   padding: 3px 6px;
 }
 .candidate .w {
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+.candidate .cstats {
+  display: grid;
+  grid-template-columns: 46px 32px 46px;
+  gap: 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.candidate.head {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding-bottom: 3px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.candidate.head .cstats span {
+  cursor: help;
 }
 
 .settings label {

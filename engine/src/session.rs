@@ -65,12 +65,18 @@ pub struct Suggestion {
     pub past_answer: Option<PastAnswerInfo>,
 }
 
-/// A candidate word with its prior weight.
+/// A candidate word with its likelihood weight, frequency prior, and expected information.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeightedWord {
     pub word: String,
+    /// Likelihood = frequency prior × recency factor (normalized for display by the UI).
     pub weight: f64,
+    /// Frequency-only prior (sigmoid over blended corpus rank).
+    pub prior: f64,
+    /// Expected information (bits) if this word is guessed now; `None` when the candidate set is
+    /// too large to score cheaply (the full-list safety pool before any feedback).
+    pub entropy: Option<f64>,
     pub past_answer: Option<PastAnswerInfo>,
 }
 
@@ -310,12 +316,23 @@ impl Session {
         }
     }
 
-    /// Candidate list (most-likely first by weight).
+    /// Candidate list (most-likely first by weight), each with likelihood, frequency, and
+    /// expected information. Entropy is skipped above `ENTROPY_CAP` candidates to stay fast.
     pub fn candidates(&self, limit: usize) -> CandidatesView {
-        let mut items: Vec<(Word, f64)> = self
+        const ENTROPY_CAP: usize = 5000;
+        let weights = self.candidate_weights();
+        let compute_entropy = self.candidates.len() <= ENTROPY_CAP;
+        let mut items: Vec<(Word, f64, f64, Option<f64>)> = self
             .candidates
             .iter()
-            .map(|c| (*c, self.weight_of(c)))
+            .map(|c| {
+                let entropy = if compute_entropy {
+                    Some(weighted_entropy_of_guess(c, &self.candidates, &weights))
+                } else {
+                    None
+                };
+                (*c, self.weight_of(c), self.priors.weight(c), entropy)
+            })
             .collect();
         items.sort_by(|a, b| {
             b.1.partial_cmp(&a.1)
@@ -325,9 +342,11 @@ impl Session {
         let words = items
             .iter()
             .take(limit)
-            .map(|(w, weight)| WeightedWord {
+            .map(|(w, weight, prior, entropy)| WeightedWord {
                 word: w.as_str(),
                 weight: *weight,
+                prior: *prior,
+                entropy: *entropy,
                 past_answer: self.past_info(w),
             })
             .collect();

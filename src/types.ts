@@ -19,6 +19,8 @@ export interface Suggestion {
 export interface WeightedWord {
   word: string;
   weight: number;
+  prior: number;
+  entropy: number | null;
   pastAnswer: PastAnswerInfo | null;
 }
 
