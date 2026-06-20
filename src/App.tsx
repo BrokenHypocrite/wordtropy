@@ -243,6 +243,7 @@ export function App() {
       {confirmOpen && (
         <ConfirmSubmitModal
           current={current}
+          onCycleTile={cycleTile}
           onConfirm={confirmSubmit}
           onCancel={() => setConfirmOpen(false)}
         />
