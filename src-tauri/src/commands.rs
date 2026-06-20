@@ -105,7 +105,23 @@ pub fn suggest(
     session: SessionId,
     top_n: usize,
 ) -> Cmd<Vec<Suggestion>> {
-    with_session(&state, session, |s| s.suggest(top_n))
+    let mut app = state.lock().map_err(|_| "state poisoned".to_string())?;
+    let fresh = app.sessions.get(&session).map(|s| s.is_fresh()).unwrap_or(false);
+    let key = app.opener_key();
+    if fresh {
+        if let Some(cached) = app.opener_cache.get(&key) {
+            return Ok(cached.iter().take(top_n).cloned().collect());
+        }
+    }
+    let sugg = app
+        .sessions
+        .get_mut(&session)
+        .ok_or_else(|| format!("no session {}", session))?
+        .suggest(top_n);
+    if fresh {
+        app.opener_cache.insert(key, sugg.clone());
+    }
+    Ok(sugg)
 }
 
 #[tauri::command]

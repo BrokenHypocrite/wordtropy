@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use wordtropy_engine::session::{PastAnswerMode, PoolChoice, Session, SessionConfig};
+use wordtropy_engine::session::{PastAnswerMode, PoolChoice, Session, SessionConfig, Suggestion};
 use wordtropy_engine::solver::EngineMode;
 
 /// User-facing settings, persisted to app config.
@@ -67,6 +67,8 @@ pub struct AppState {
     pub next_id: SessionId,
     /// Live past-answer updates (CSV) fetched from the NYT API, merged over the bundled history.
     pub extra_past: String,
+    /// Opener suggestions cached per (pool, mode, two_step) so repeat new games are instant.
+    pub opener_cache: HashMap<String, Vec<Suggestion>>,
 }
 
 impl AppState {
@@ -76,7 +78,16 @@ impl AppState {
             sessions: HashMap::new(),
             next_id: 1,
             extra_past: String::new(),
+            opener_cache: HashMap::new(),
         }
+    }
+
+    /// Cache key for the opener under the current engine settings.
+    pub fn opener_key(&self) -> String {
+        format!(
+            "{}|{}|{}",
+            self.settings.pool, self.settings.mode, self.settings.two_step
+        )
     }
 
     /// Create a fresh session from current settings for the given local `today` day-number.
