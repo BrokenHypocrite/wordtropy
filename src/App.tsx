@@ -12,6 +12,7 @@ import { Controls } from "./components/Controls";
 import { ConfirmSubmitModal } from "./components/ConfirmSubmitModal";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Splash } from "./components/Splash";
+import { StatusBox, type StatusKind } from "./components/StatusBox";
 
 const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0 };
 const TOP_N = 10;
@@ -237,6 +238,14 @@ export function App() {
   const canSubmit = editing && current.letters.every((l) => l !== "");
   const remaining = cands ? cands.total : view.remaining;
 
+  const status: { kind: StatusKind; text: string } = view.solved
+    ? { kind: "solved", text: `Solved in ${view.rows.length}!` }
+    : revealed
+    ? { kind: "lost", text: `Out of guesses. Answer: ${revealed.toUpperCase()}` }
+    : mode === "practice"
+    ? { kind: "info", text: "Practice mode. Type a guess to begin." }
+    : { kind: "info", text: answersLabel(remaining) };
+
   return (
     <>
       {building && <Splash pct={matrixPct} />}
@@ -276,17 +285,7 @@ export function App() {
           />
           {mode === "assist" ? <Cheat /> : <PracticePeek session={session} />}
         </div>
-        {view.solved ? (
-          <p className="solved">Solved in {view.rows.length}!</p>
-        ) : revealed ? (
-          <p className="muted">
-            Out of guesses. The word was <b>{revealed.toUpperCase()}</b>.
-          </p>
-        ) : mode === "practice" ? (
-          <p className="muted">Practice: type a guess, the board colors itself.</p>
-        ) : (
-          <p className="muted">{answersLabel(remaining)}</p>
-        )}
+        <StatusBox kind={status.kind} text={status.text} />
         {settings && (
           <SettingsPanel settings={settings} wordLists={wordLists} onChange={applySettings} />
         )}
