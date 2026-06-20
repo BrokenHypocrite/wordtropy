@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
 import type { CandidatesView, GameView, Settings, Suggestion, Tile, WordListInfo } from "./types";
+import { Logo } from "./components/Logo";
 import { TileBoard, type CurrentRow } from "./components/TileBoard";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
 import { CandidateList } from "./components/CandidateList";
@@ -35,7 +36,7 @@ export function App() {
     async (id: number, topN: number) => {
       setLoading(true);
       try {
-        const [sug, cv] = await Promise.all([api.suggest(id, topN), api.candidates(id, 200)]);
+        const [sug, cv] = await Promise.all([api.suggest(id, topN), api.candidates(id, 20000)]);
         setSuggestions(sug);
         setCands(cv);
       } finally {
@@ -157,9 +158,12 @@ export function App() {
   return (
     <div className="app">
       <div className="col left">
-        <div>
-          <h1>WORDTROPY</h1>
-          <p className="subtitle">Information-theory Wordle solver</p>
+        <div className="brand">
+          <Logo size={52} />
+          <div>
+            <h1>WORDTROPY</h1>
+            <p className="subtitle">Information-theory Wordle solver</p>
+          </div>
         </div>
         <TileBoard rows={view.rows} current={editing ? current : null} onCycleTile={cycleTile} />
         <Controls

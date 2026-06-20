@@ -1,14 +1,36 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, History, ListTree } from "lucide-react";
-import type { CandidatesView } from "../types";
+import type { CandidatesView, WeightedWord } from "../types";
 
 interface Props {
   cands: CandidatesView | null;
 }
 
+type SortKey = "weight" | "alpha";
+
+const WEIGHT_HELP =
+  "Relative weight — how likely this word is the answer, from word frequency (reduced if it was recently a Wordle answer). Higher = more likely.";
+
+function sortWords(words: WeightedWord[], key: SortKey): WeightedWord[] {
+  const copy = words.slice();
+  if (key === "alpha") copy.sort((a, b) => a.word.localeCompare(b.word));
+  else copy.sort((a, b) => b.weight - a.weight || a.word.localeCompare(b.word));
+  return copy;
+}
+
 export function CandidateList({ cands }: Props) {
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [sort, setSort] = useState<SortKey>("weight");
   const total = cands?.total ?? 0;
+
+  const shown = useMemo(() => {
+    if (!cands) return [];
+    const f = filter.trim().toLowerCase();
+    const filtered = f ? cands.words.filter((w) => w.word.includes(f)) : cands.words;
+    return sortWords(filtered, sort);
+  }, [cands, filter, sort]);
+
   return (
     <div className="panel">
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
@@ -16,24 +38,38 @@ export function CandidateList({ cands }: Props) {
         <ListTree className="icon" /> Candidates ({total.toLocaleString()})
       </h2>
       {open && cands && (
-        <div className="candidate-list">
-          {cands.words.map((w) => (
-            <div className="candidate" key={w.word}>
-              <span className="w">
-                {w.word}
-                {w.pastAnswer && (
-                  <span className="badge past" title={`used ${w.pastAnswer.daysAgo}d ago`}>
-                    <History className="icon" />
-                  </span>
-                )}
-              </span>
-              <span className="muted">{(w.weight * 100).toFixed(1)}</span>
-            </div>
-          ))}
-          {cands.words.length < total && (
-            <div className="muted">…and {(total - cands.words.length).toLocaleString()} more</div>
-          )}
-        </div>
+        <>
+          <div className="cand-controls">
+            <input
+              type="text"
+              placeholder="Filter…"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+              <option value="weight">Sort: likelihood</option>
+              <option value="alpha">Sort: A–Z</option>
+            </select>
+          </div>
+          <div className="candidate-list">
+            {shown.map((w) => (
+              <div className="candidate" key={w.word}>
+                <span className="w">
+                  {w.word}
+                  {w.pastAnswer && (
+                    <span className="badge past" title={`previously an answer — used ${w.pastAnswer.daysAgo}d ago`}>
+                      <History className="icon" />
+                    </span>
+                  )}
+                </span>
+                <span className="muted weight" title={WEIGHT_HELP}>
+                  {(w.weight * 100).toFixed(1)}
+                </span>
+              </div>
+            ))}
+            {shown.length === 0 && <div className="muted">No candidates match “{filter}”.</div>}
+          </div>
+        </>
       )}
     </div>
   );

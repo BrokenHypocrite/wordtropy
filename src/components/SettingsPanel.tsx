@@ -8,6 +8,9 @@ interface Props {
   onChange: (s: Settings) => void;
 }
 
+const HARD_MODE_HELP =
+  "Hard mode: every guess must reuse all revealed hints — greens stay in place and yellows must appear. Off lets the solver play any word for maximum information (recommended).";
+
 export function SettingsPanel({ settings, wordLists, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
@@ -54,12 +57,17 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
       </label>
 
       <label>
-        Hard mode
-        <input
-          type="checkbox"
-          checked={settings.hardMode}
-          onChange={(e) => set("hardMode", e.target.checked)}
-        />
+        <span className="label-with-help" title={HARD_MODE_HELP}>
+          Hard mode <span className="muted">(?)</span>
+        </span>
+        <span className="toggle">
+          <input
+            type="checkbox"
+            checked={settings.hardMode}
+            onChange={(e) => set("hardMode", e.target.checked)}
+          />
+          <span className="switch" />
+        </span>
       </label>
 
       <label>
