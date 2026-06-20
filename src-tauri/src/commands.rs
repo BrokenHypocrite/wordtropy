@@ -87,16 +87,16 @@ pub fn list_word_lists() -> Cmd<Vec<WordListInfo>> {
 }
 
 #[tauri::command]
-pub fn new_game(state: State<'_, Mutex<AppState>>) -> Cmd<SessionId> {
+pub fn new_game(state: State<'_, Mutex<AppState>>, today: i64) -> Cmd<SessionId> {
     let mut app = state.lock().map_err(|_| "state poisoned")?;
-    app.create_session()
+    app.create_session(today)
 }
 
 #[tauri::command]
-pub fn reset(state: State<'_, Mutex<AppState>>, session: SessionId) -> Cmd<SessionId> {
+pub fn reset(state: State<'_, Mutex<AppState>>, session: SessionId, today: i64) -> Cmd<SessionId> {
     let mut app = state.lock().map_err(|_| "state poisoned")?;
     app.sessions.remove(&session);
-    app.create_session()
+    app.create_session(today)
 }
 
 #[tauri::command]

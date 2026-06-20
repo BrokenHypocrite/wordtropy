@@ -41,7 +41,7 @@ mod tests {
     fn new_game_submit_suggest_through_state() {
         // Exercise the engine path the commands use, without a Tauri runtime.
         let mut app = AppState::new(Settings::default());
-        let id = app.create_session().expect("session");
+        let id = app.create_session(20623).expect("session"); // 2026-06-19
         let s = app.sessions.get_mut(&id).unwrap();
         let first = s.suggest(5);
         assert!(!first.is_empty());

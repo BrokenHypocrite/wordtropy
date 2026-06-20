@@ -2,18 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
 use wordtropy_engine::session::{PastAnswerMode, PoolChoice, Session, SessionConfig};
 use wordtropy_engine::solver::EngineMode;
-
-/// Today as a day-number since the Unix epoch (matches recency::days_from_civil).
-pub fn today_daynum() -> i64 {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    (secs / 86_400) as i64
-}
 
 /// User-facing settings, persisted to app config.
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -41,8 +31,10 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Translate settings into an engine SessionConfig for today.
-    pub fn to_config(&self) -> SessionConfig {
+    /// Translate settings into an engine SessionConfig. `today` is the player's *local* civil
+    /// date as a day-number since the Unix epoch (NYT rolls the puzzle at local midnight); the
+    /// frontend computes it so the timezone is the user's, not UTC.
+    pub fn to_config(&self, today: i64) -> SessionConfig {
         SessionConfig {
             mode: match self.mode.as_str() {
                 "greedy" => EngineMode::GreedyEntropy,
@@ -59,7 +51,7 @@ impl Settings {
                 "hardExclude" => PastAnswerMode::HardExclude,
                 _ => PastAnswerMode::RecencyWeighted,
             },
-            today: today_daynum(),
+            today,
         }
     }
 }
@@ -83,9 +75,9 @@ impl AppState {
         }
     }
 
-    /// Create a fresh session from current settings; returns its id.
-    pub fn create_session(&mut self) -> Result<SessionId, String> {
-        let cfg = self.settings.to_config();
+    /// Create a fresh session from current settings for the given local `today` day-number.
+    pub fn create_session(&mut self, today: i64) -> Result<SessionId, String> {
+        let cfg = self.settings.to_config(today);
         let session = Session::new(cfg).map_err(|e| format!("{:?}", e))?;
         let id = self.next_id;
         self.next_id += 1;

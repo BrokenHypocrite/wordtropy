@@ -15,8 +15,16 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) =>
   invoke<void>("set_settings", { settings });
 export const listWordLists = () => invoke<WordListInfo[]>("list_word_lists");
-export const newGame = () => invoke<number>("new_game");
-export const reset = (session: number) => invoke<number>("reset", { session });
+/** Local civil date as a day-number since the Unix epoch — matches the engine's
+ *  days_from_civil and NYT's local-midnight puzzle rollover (not UTC). */
+export const localToday = (): number => {
+  const n = new Date();
+  return Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86_400_000);
+};
+
+export const newGame = () => invoke<number>("new_game", { today: localToday() });
+export const reset = (session: number) =>
+  invoke<number>("reset", { session, today: localToday() });
 export const suggest = (session: number, topN: number) =>
   invoke<Suggestion[]>("suggest", { session, topN });
 export const submitGuess = (session: number, guess: string, pattern: Tile[]) =>
