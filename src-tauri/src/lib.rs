@@ -2,19 +2,44 @@
 
 mod commands;
 mod persist;
+mod refresh;
 mod state;
 
 use state::AppState;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+
+/// Today as a day-number from the system clock (UTC; close enough to bound the refresh range).
+fn system_today() -> i64 {
+    (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+        / 86_400) as i64
+}
 
 /// Build and run the Wordtropy desktop application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let settings = persist::load_settings(&app.handle());
-            app.manage(Mutex::new(AppState::new(settings)));
+            let handle = app.handle().clone();
+            let settings = persist::load_settings(&handle);
+            let mut st = AppState::new(settings);
+            st.extra_past = refresh::read_updates(&handle);
+            app.manage(Mutex::new(st));
+
+            // Refresh past answers from the NYT API in the background; never blocks the UI.
+            let bg = handle.clone();
+            std::thread::spawn(move || {
+                let updated = refresh::refresh(&bg, system_today());
+                if let Some(state) = bg.try_state::<Mutex<AppState>>() {
+                    if let Ok(mut s) = state.lock() {
+                        s.extra_past = updated;
+                    }
+                }
+                let _ = bg.emit("past-answers-updated", ());
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

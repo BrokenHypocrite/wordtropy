@@ -15,6 +15,20 @@ pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     era * 146097 + doe - 719468
 }
 
+/// Civil date (year, month, day) for a day-number since 1970-01-01 (inverse of days_from_civil).
+pub fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as i64; // [0, 146096]
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; // [0, 399]
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
+    let mp = (5 * doy + 2) / 153; // [0, 11]
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32; // [1, 31]
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32; // [1, 12]
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
 /// Recency configuration for past-answer down-weighting.
 pub struct RecencyConfig {
     pub tau: f64,
@@ -83,6 +97,22 @@ impl PastAnswers {
         PastAnswers::parse(include_str!("../assets/past-answers.csv"))
     }
 
+    /// Bundled past-answers merged with an `extra` CSV (e.g. live updates fetched from the NYT
+    /// API). Later dates win, so the extra refreshes/extends the bundled history.
+    pub fn load_default_with_extra(extra: &str) -> PastAnswers {
+        let bundled = include_str!("../assets/past-answers.csv");
+        let mut combined = String::with_capacity(bundled.len() + extra.len() + 1);
+        combined.push_str(bundled);
+        combined.push('\n');
+        combined.push_str(extra);
+        PastAnswers::parse(&combined)
+    }
+
+    /// The most recent day-number present, if any (used to decide what to fetch on refresh).
+    pub fn latest_day(&self) -> Option<i64> {
+        self.by_day.keys().copied().max()
+    }
+
     /// Days since `w` was last used as of `today`; `None` if never used, or last used today or
     /// later. Today's answer is the *current* puzzle, not a spent past answer, so it must not be
     /// penalized or excluded — only strictly-past uses count.
@@ -118,6 +148,14 @@ mod tests {
     }
 
     #[test]
+    fn civil_from_days_round_trips() {
+        for (y, m, d) in [(1970, 1, 1), (2021, 6, 19), (2026, 6, 19), (2099, 12, 31)] {
+            let z = days_from_civil(y, m, d);
+            assert_eq!(civil_from_days(z), (y, m, d));
+        }
+    }
+
+    #[test]
     fn days_from_civil_known_epochs() {
         assert_eq!(days_from_civil(1970, 1, 1), 0);
         assert_eq!(days_from_civil(2021, 6, 19), 18797);
@@ -145,6 +183,15 @@ mod tests {
         assert_eq!(pa.days_since(&w("cigar"), today), Some(today - 18797));
         assert_eq!(pa.days_since(&w("zzzzz"), today), None); // future use
         assert_eq!(pa.days_since(&w("never"), today), None); // never used
+    }
+
+    #[test]
+    fn extra_merges_and_extends_latest_day() {
+        let pa = PastAnswers::load_default_with_extra("2099-01-02,zzzaz\n");
+        assert_eq!(pa.latest_day(), Some(days_from_civil(2099, 1, 2)));
+        assert_eq!(pa.word_on(days_from_civil(2099, 1, 2)), Some(w("zzzaz")));
+        // bundled history is still present
+        assert_eq!(pa.word_on(days_from_civil(2026, 6, 19)), Some(w("emoji")));
     }
 
     #[test]

@@ -65,6 +65,8 @@ pub struct AppState {
     pub settings: Settings,
     pub sessions: HashMap<SessionId, Session>,
     pub next_id: SessionId,
+    /// Live past-answer updates (CSV) fetched from the NYT API, merged over the bundled history.
+    pub extra_past: String,
 }
 
 impl AppState {
@@ -73,13 +75,14 @@ impl AppState {
             settings,
             sessions: HashMap::new(),
             next_id: 1,
+            extra_past: String::new(),
         }
     }
 
     /// Create a fresh session from current settings for the given local `today` day-number.
     pub fn create_session(&mut self, today: i64) -> Result<SessionId, String> {
         let cfg = self.settings.to_config(today);
-        let session = Session::new(cfg).map_err(|e| format!("{:?}", e))?;
+        let session = Session::new(cfg, &self.extra_past).map_err(|e| format!("{:?}", e))?;
         self.insert(session)
     }
 
@@ -90,7 +93,8 @@ impl AppState {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0);
-        let session = Session::new_practice(cfg, seed).map_err(|e| format!("{:?}", e))?;
+        let session =
+            Session::new_practice(cfg, seed, &self.extra_past).map_err(|e| format!("{:?}", e))?;
         self.insert(session)
     }
 

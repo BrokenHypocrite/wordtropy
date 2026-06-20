@@ -158,9 +158,12 @@ pub fn candidates(
 /// Reveal today's answer from the bundled NYT history (the "cheat"). `None` if today's date
 /// isn't in the shipped data yet (it may lag the live puzzle).
 #[tauri::command]
-pub fn todays_word(today: i64) -> Cmd<Option<String>> {
+pub fn todays_word(state: State<'_, Mutex<AppState>>, today: i64) -> Cmd<Option<String>> {
     use wordtropy_engine::recency::PastAnswers;
-    Ok(PastAnswers::load_default().word_on(today).map(|w| w.as_str()))
+    let app = state.lock().map_err(|_| "state poisoned")?;
+    Ok(PastAnswers::load_default_with_extra(&app.extra_past)
+        .word_on(today)
+        .map(|w| w.as_str()))
 }
 
 /// Open an https URL in the user's default browser (used by the help window's source links).

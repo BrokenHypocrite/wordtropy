@@ -132,8 +132,9 @@ fn tile_name(t: Tile) -> String {
 }
 
 impl Session {
-    /// Build a session from the bundled lists per `cfg.pool`.
-    pub fn new(cfg: SessionConfig) -> Result<Session, crate::words::WordError> {
+    /// Build a session from the bundled lists per `cfg.pool`. `extra_past` is an optional CSV of
+    /// live past-answer updates (empty string for none) merged over the bundled history.
+    pub fn new(cfg: SessionConfig, extra_past: &str) -> Result<Session, crate::words::WordError> {
         let guesses = load_guesses()?;
         let base = match cfg.pool {
             PoolChoice::Original => load_answers()?,
@@ -144,7 +145,7 @@ impl Session {
             guesses,
             base,
             Priors::load_default(),
-            PastAnswers::load_default(),
+            PastAnswers::load_default_with_extra(extra_past),
             cfg,
         ))
     }
@@ -173,8 +174,12 @@ impl Session {
     }
 
     /// Build a practice session with a random secret from the answer pool (`seed` chooses it).
-    pub fn new_practice(cfg: SessionConfig, seed: u64) -> Result<Session, crate::words::WordError> {
-        let mut s = Session::new(cfg)?;
+    pub fn new_practice(
+        cfg: SessionConfig,
+        seed: u64,
+        extra_past: &str,
+    ) -> Result<Session, crate::words::WordError> {
+        let mut s = Session::new(cfg, extra_past)?;
         if !s.base.is_empty() {
             s.secret = Some(s.base[(seed as usize) % s.base.len()]);
         }
