@@ -712,6 +712,23 @@ input[type="text"] {
 .help .sources li {
   font-size: 13px;
 }
+.help .legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+}
+.help .legend-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.help .legend-row .badge {
+  margin-left: 0;
+  flex: none;
+  margin-top: 2px;
+}
 .exlink {
   color: var(--badge);
   text-decoration: none;

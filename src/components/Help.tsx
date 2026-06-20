@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Funnel, History, Target } from "lucide-react";
 import { openExternal } from "../api";
 import { Logo } from "./Logo";
 
@@ -28,31 +29,78 @@ export function Help() {
         </div>
       </div>
 
-      <h2>How to use it</h2>
+      <h2>Two modes</h2>
+      <p>
+        <b>Assist</b> (the title-bar toggle): play Wordle wherever you like, the real NYT puzzle, an
+        archive, a clone, or a Discord bot, and mirror the results here to get the next best guess.
+        <b> Practice</b>: play a hidden word right in the app; it colors your guesses automatically
+        and the same hints are available.
+      </p>
+
+      <h2>How to use it (Assist)</h2>
       <ol>
-        <li>
-          Play Wordle wherever you like: the real NYT puzzle, an archive, a clone, or a Discord
-          Wordle bot.
-        </li>
         <li>
           Enter your guess one of two ways: <b>type it</b> on your keyboard, or <b>click one of the
           top Suggestions</b> to drop that word straight into the board.
         </li>
         <li>
           Click each tile to cycle its color (gray, yellow, green) so the row matches what the game
-          showed you, then press <b>Enter</b> to submit it.
+          showed you, then press <b>Enter</b> and confirm to submit. You can fix a color right in
+          that confirmation if you set one wrong.
         </li>
         <li>
-          The <b>Suggestions</b> panel ranks the best next guesses. Each shows expected information
-          (bits) and an estimate of how many guesses remain. An <b>answer</b> badge means it could
-          be the secret, and a clock badge means it was a past answer.
+          The <b>Suggestions</b> panel ranks the best next guesses, each with expected information
+          (bits), an estimate of how many guesses remain, and a badge (see <b>What the badges mean</b>
+          below).
         </li>
         <li>
           The <b>Candidates</b> panel lists every word still possible, with its likelihood,
-          frequency, and expected information. It is searchable and sortable.
+          frequency, and expected information. It is searchable and sortable, and can hide past
+          answers.
         </li>
         <li>Use Undo to take back a row, Reset to start over, and the eye button to peek at today's answer.</li>
       </ol>
+
+      <h2>What the badges mean</h2>
+      <div className="legend">
+        <div className="legend-row">
+          <span className="badge answer">
+            <Target className="icon" />
+          </span>
+          <span>
+            <b>Possible answer</b> (green): still a candidate for the secret, so guessing it could
+            win outright.
+          </span>
+        </div>
+        <div className="legend-row">
+          <span className="badge probe">
+            <Funnel className="icon" />
+          </span>
+          <span>
+            <b>Information probe</b> (blue): likely not the secret, but it best splits the remaining
+            words, eliminating or confirming many at once for maximum information.
+          </span>
+        </div>
+        <div className="legend-row">
+          <span className="badge past">
+            <History className="icon" />
+          </span>
+          <span>
+            <b>Past answer</b> (amber): NYT has used this word before (the number is how many days
+            ago). It is down-weighted because answers rarely repeat soon; today's answer is never
+            penalized.
+          </span>
+        </div>
+      </div>
+
+      <h2>Answer pools</h2>
+      <p>
+        In Settings you can choose which words can be the answer: <b>Original</b> (the 2,315 pre-NYT
+        answers), <b>Curated</b> (original plus every word NYT has used), or <b>Full list</b> (any
+        valid guess; the default). All pools auto-include NYT's latest answers, and if a pool ever
+        can't contain the answer the solver automatically widens to the full word list so it never
+        gets stuck.
+      </p>
 
       <h2>The idea: entropy</h2>
       <p>
