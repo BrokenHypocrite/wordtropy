@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "./api";
 import type { CandidatesView, GameView, Settings, Suggestion, Tile, WordListInfo } from "./types";
 import { Cheat } from "./components/Cheat";
+import { PracticePeek } from "./components/PracticePeek";
 import { Logo } from "./components/Logo";
 import { Titlebar } from "./components/Titlebar";
 import { TileBoard, type CurrentRow } from "./components/TileBoard";
@@ -198,6 +199,7 @@ export function App() {
           current={editing ? current : null}
           onCycleTile={cycleTile}
           colorable={mode === "assist"}
+          showBits={mode === "assist"}
         />
         <div className="controls">
           <Controls
@@ -208,7 +210,7 @@ export function App() {
             onReset={doReset}
             resetLabel={mode === "practice" ? "New word" : "Reset"}
           />
-          {mode === "assist" && <Cheat />}
+          {mode === "assist" ? <Cheat /> : <PracticePeek session={session} />}
         </div>
         {view.solved ? (
           <p className="solved">Solved in {view.rows.length}!</p>

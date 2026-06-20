@@ -11,9 +11,11 @@ interface Props {
   onCycleTile: (index: number) => void;
   /** When false (practice mode), the active row shows letters only; colors come from the engine. */
   colorable?: boolean;
+  /** When false (practice mode), the per-row realized-bits label is hidden. */
+  showBits?: boolean;
 }
 
-export function TileBoard({ rows, current, onCycleTile, colorable = true }: Props) {
+export function TileBoard({ rows, current, onCycleTile, colorable = true, showBits = true }: Props) {
   const total = 6;
   const lockedCount = rows.length;
   const hasCurrent = current !== null;
@@ -29,9 +31,11 @@ export function TileBoard({ rows, current, onCycleTile, colorable = true }: Prop
               {row.word[i]}
             </div>
           ))}
-          <span className="muted" title="information actually gained">
-            {row.realizedBits.toFixed(1)} bits
-          </span>
+          {showBits && (
+            <span className="muted" title="information actually gained">
+              {row.realizedBits.toFixed(1)} bits
+            </span>
+          )}
         </div>
       );
     } else if (r === lockedCount && hasCurrent) {
