@@ -258,9 +258,16 @@ h1 {
   color: var(--text-dim);
   padding: 6px 14px;
 }
+.mode-switch button:not(.active):hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
 .mode-switch button.active {
   background: var(--accent);
   color: #fff;
+}
+.mode-switch button.active:hover {
+  filter: brightness(1.08);
 }
 
 .panel {

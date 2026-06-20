@@ -14,7 +14,7 @@ export function Logo({ size = 52, className = "logo" }: Props) {
       role="img"
       aria-label="Wordtropy"
     >
-      <rect x="2" y="2" width="96" height="96" rx="22" fill="var(--green)" />
+      <rect x="2" y="2" width="96" height="96" rx="22" fill="var(--accent)" />
       <text
         x="50"
         y="50"
