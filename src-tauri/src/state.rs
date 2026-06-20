@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
+use wordtropy_engine::matrix::PatternMatrix;
 use wordtropy_engine::session::{PastAnswerMode, PoolChoice, Session, SessionConfig, Suggestion};
 use wordtropy_engine::solver::EngineMode;
 
@@ -69,6 +71,8 @@ pub struct AppState {
     pub extra_past: String,
     /// Opener suggestions cached per (pool, mode, two_step) so repeat new games are instant.
     pub opener_cache: HashMap<String, Vec<Suggestion>>,
+    /// Precomputed pattern matrices keyed by pool id, shared into sessions.
+    pub matrices: HashMap<String, Arc<PatternMatrix>>,
 }
 
 impl AppState {
@@ -79,6 +83,7 @@ impl AppState {
             next_id: 1,
             extra_past: String::new(),
             opener_cache: HashMap::new(),
+            matrices: HashMap::new(),
         }
     }
 
@@ -93,7 +98,10 @@ impl AppState {
     /// Create a fresh session from current settings for the given local `today` day-number.
     pub fn create_session(&mut self, today: i64) -> Result<SessionId, String> {
         let cfg = self.settings.to_config(today);
-        let session = Session::new(cfg, &self.extra_past).map_err(|e| format!("{:?}", e))?;
+        let mut session = Session::new(cfg, &self.extra_past).map_err(|e| format!("{:?}", e))?;
+        if let Some(m) = self.matrices.get(&self.settings.pool) {
+            session.attach_matrix(m.clone());
+        }
         self.insert(session)
     }
 
@@ -104,8 +112,11 @@ impl AppState {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0);
-        let session =
+        let mut session =
             Session::new_practice(cfg, seed, &self.extra_past).map_err(|e| format!("{:?}", e))?;
+        if let Some(m) = self.matrices.get(&self.settings.pool) {
+            session.attach_matrix(m.clone());
+        }
         self.insert(session)
     }
 

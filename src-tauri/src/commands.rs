@@ -2,7 +2,7 @@
 
 use crate::state::{AppState, Settings, SessionId};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use wordtropy_engine::pattern::{Pattern, Tile};
 use wordtropy_engine::session::{CandidatesView, GameView, Suggestion};
 use wordtropy_engine::words::Word;
@@ -206,12 +206,66 @@ pub fn open_external(url: String) -> Cmd<()> {
     Ok(())
 }
 
-/// Warm-up hook for the first-launch splash; emits progress and completes. (The session
-/// computes patterns on demand, so there is no heavy matrix to build in M3.)
+/// Ensure the pattern matrix for the active answer pool is built (rayon), cached to app-data, and
+/// installed into app state. Emits `matrix-progress` (0..100) while building. Returns quickly if
+/// the matrix is already in memory or on disk.
 #[tauri::command]
-pub fn ensure_matrix(app: AppHandle, _list_id: String) -> Cmd<()> {
-    for pct in [10u32, 40, 70, 100] {
-        let _ = app.emit("matrix-progress", pct);
+pub fn ensure_matrix(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Cmd<()> {
+    use std::sync::Arc;
+    use wordtropy_engine::matrix::PatternMatrix;
+    use wordtropy_engine::words::{list_hash, load_answers, load_answers_current, load_guesses, Word};
+
+    // Pool to build (skip if already in memory).
+    let pool = {
+        let app_state = state.lock().map_err(|_| "state poisoned")?;
+        if app_state.matrices.contains_key(&app_state.settings.pool) {
+            let _ = app.emit("matrix-progress", 100u32);
+            return Ok(());
+        }
+        app_state.settings.pool.clone()
+    };
+
+    let guesses = load_guesses().map_err(|e| format!("{:?}", e))?;
+    let answers: Vec<Word> = match pool.as_str() {
+        "original" => load_answers().map_err(|e| format!("{:?}", e))?,
+        "full" => guesses.clone(),
+        _ => load_answers_current().map_err(|e| format!("{:?}", e))?,
+    };
+
+    let cache_path = app.path().app_data_dir().ok().map(|d| {
+        d.join(format!(
+            "matrix-{}-{:x}-{:x}.bin",
+            pool,
+            list_hash(&guesses),
+            list_hash(&answers)
+        ))
+    });
+
+    // Try the on-disk cache first.
+    let matrix = match cache_path.as_ref().and_then(|p| PatternMatrix::load(p).ok()) {
+        Some(m) if m.guesses() == guesses.len() && m.answers() == answers.len() => m,
+        _ => {
+            let total = guesses.len().max(1);
+            let step = (total / 100).max(1);
+            let m = PatternMatrix::build_with_progress(&guesses, &answers, |row| {
+                if row % step == 0 {
+                    let _ = app.emit("matrix-progress", (row * 100 / total) as u32);
+                }
+            });
+            if let Some(p) = cache_path.as_ref() {
+                if let Some(dir) = p.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                let _ = m.save(p);
+            }
+            m
+        }
+    };
+
+    {
+        let mut app_state = state.lock().map_err(|_| "state poisoned")?;
+        app_state.matrices.insert(pool, Arc::new(matrix));
     }
+    let _ = app.emit("matrix-progress", 100u32);
     Ok(())
 }

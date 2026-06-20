@@ -39,8 +39,7 @@ export const candidates = (session: number, limit: number) =>
 export const todaysWord = (today: number) =>
   invoke<string | null>("todays_word", { today });
 export const openExternal = (url: string) => invoke<void>("open_external", { url });
-export const ensureMatrix = (listId: string) =>
-  invoke<void>("ensure_matrix", { listId });
+export const ensureMatrix = () => invoke<void>("ensure_matrix");
 
 export const onMatrixProgress = (cb: (pct: number) => void) =>
   listen<number>("matrix-progress", (e) => cb(e.payload));

@@ -58,6 +58,12 @@ impl PatternMatrix {
         Pattern(self.data[g * self.answers + a])
     }
 
+    /// The raw pattern row for guess index `g` (one byte per answer column).
+    pub fn row(&self, g: usize) -> &[u8] {
+        let start = g * self.answers;
+        &self.data[start..start + self.answers]
+    }
+
     /// Serialize to disk via bincode.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         let bytes = bincode::serialize(self)

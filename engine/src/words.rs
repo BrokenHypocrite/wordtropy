@@ -59,6 +59,19 @@ pub fn parse_list(text: &str) -> Result<Vec<Word>, WordError> {
         .collect()
 }
 
+/// FNV-1a hash of a word list (order-sensitive), for keying the pattern-matrix cache.
+pub fn list_hash(words: &[Word]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for w in words {
+        for b in w.bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    }
+    h ^= words.len() as u64;
+    h.wrapping_mul(0x100000001b3)
+}
+
 /// The original Wordle valid-guess list (~12,972 words), embedded at build time.
 pub fn load_guesses() -> Result<Vec<Word>, WordError> {
     parse_list(include_str!("../assets/guesses.txt"))

@@ -1,16 +1,22 @@
 //! Stateful game session: wraps the M1/M2 primitives into a suggest/submit/undo API with
 //! frequency + recency weighting, plus serde DTOs for the Tauri/UI layer.
 
-use crate::entropy::{entropy_of_guess, weighted_entropy_of_guess};
+use crate::entropy::{
+    entropy_from_row, entropy_of_guess, weighted_entropy_from_row, weighted_entropy_of_guess,
+};
 use crate::explore::{guess_pool, ExploreConfig};
 use crate::filter::filter_candidates;
+use crate::matrix::PatternMatrix;
 use crate::pattern::{compute_pattern, Pattern, Tile, ALL_GREEN, NUM_PATTERNS};
 use crate::priors::Priors;
 use crate::recency::{recency_factor, PastAnswers};
-use crate::scoring::{expected_guesses, expected_guesses_2ply, ScoreConfig};
+use crate::scoring::{expected_guesses, expected_guesses_2ply, expected_guesses_from_row, ScoreConfig};
 use crate::solver::EngineMode;
 use crate::words::{load_answers, load_answers_current, load_guesses, Word};
 use serde::Serialize;
+use std::collections::HashMap;
+use std::collections::HashSet;
+use std::sync::Arc;
 
 const RECENCY_TAU: f64 = 365.0;
 const RECENCY_FLOOR: f64 = 0.02;
@@ -120,6 +126,11 @@ pub struct Session {
     candidates: Vec<Word>,
     /// Set in practice mode: the hidden secret the player is trying to guess.
     secret: Option<Word>,
+    /// Optional precomputed pattern matrix (guesses x base) accelerating scoring.
+    matrix: Option<Arc<PatternMatrix>>,
+    guess_index: HashMap<Word, usize>,
+    answer_index: HashMap<Word, usize>,
+    cand_cols: Vec<usize>,
 }
 
 fn tile_name(t: Tile) -> String {
@@ -168,9 +179,25 @@ impl Session {
             realized: Vec::new(),
             candidates: Vec::new(),
             secret: None,
+            matrix: None,
+            guess_index: HashMap::new(),
+            answer_index: HashMap::new(),
+            cand_cols: Vec::new(),
         };
         s.recompute();
         s
+    }
+
+    /// Attach a precomputed pattern matrix (guesses x base). Ignored if dimensions do not match
+    /// this session's lists. After attaching, all scoring uses fast row lookups.
+    pub fn attach_matrix(&mut self, matrix: Arc<PatternMatrix>) {
+        if matrix.guesses() != self.guesses.len() || matrix.answers() != self.base.len() {
+            return;
+        }
+        self.guess_index = self.guesses.iter().enumerate().map(|(i, &w)| (w, i)).collect();
+        self.answer_index = self.base.iter().enumerate().map(|(i, &w)| (w, i)).collect();
+        self.matrix = Some(matrix);
+        self.recompute_cols();
     }
 
     /// Build a practice session with a random secret from the answer pool (`seed` chooses it).
@@ -246,6 +273,148 @@ impl Session {
             c.retain(|w| self.past.days_since(w, today).is_none());
         }
         self.candidates = c;
+        self.recompute_cols();
+    }
+
+    /// Refresh candidate column indices into the matrix (no-op without a matrix).
+    fn recompute_cols(&mut self) {
+        if self.matrix.is_some() {
+            self.cand_cols = self
+                .candidates
+                .iter()
+                .filter_map(|c| self.answer_index.get(c).copied())
+                .collect();
+        }
+    }
+
+    fn make_suggestion(&self, g: Word, entropy: f64, exp_guesses: f64, cand_set: &HashSet<Word>) -> Suggestion {
+        Suggestion {
+            word: g.as_str(),
+            entropy,
+            exp_guesses,
+            is_candidate: cand_set.contains(&g),
+            prior: self.priors.weight(&g),
+            past_answer: self.past_info(&g),
+        }
+    }
+
+    /// Guess row indices to score during exploration (matrix path): a top-k entropy prune of the
+    /// full guess list unioned with the candidates, mirroring explore::guess_pool.
+    fn explore_rows(&self, m: &PatternMatrix) -> Vec<usize> {
+        let cfg = ExploreConfig::default();
+        if self.candidates.len() <= cfg.threshold {
+            return self.candidates.iter().map(|c| self.guess_index[c]).collect();
+        }
+        let mut scored: Vec<(f64, usize)> = (0..self.guesses.len())
+            .map(|gr| (entropy_from_row(m.row(gr), &self.cand_cols), gr))
+            .collect();
+        scored.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(self.guesses[a.1].cmp(&self.guesses[b.1]))
+        });
+        let mut rows: Vec<usize> = scored.into_iter().take(cfg.top_k).map(|(_, gr)| gr).collect();
+        let present: HashSet<usize> = rows.iter().copied().collect();
+        for c in &self.candidates {
+            let r = self.guess_index[c];
+            if !present.contains(&r) {
+                rows.push(r);
+            }
+        }
+        rows
+    }
+
+    /// Build the unsorted suggestion list (matrix-accelerated when a matrix is attached).
+    fn score_pool(
+        &self,
+        weights: &[f64],
+        cand_set: &HashSet<Word>,
+        cfg: &ScoreConfig,
+        explore: bool,
+    ) -> Vec<Suggestion> {
+        match &self.matrix {
+            Some(m) => {
+                let rows: Vec<usize> = if explore {
+                    self.explore_rows(m)
+                } else {
+                    self.candidates.iter().map(|c| self.guess_index[c]).collect()
+                };
+                rows.iter()
+                    .map(|&gr| {
+                        let row = m.row(gr);
+                        let g = self.guesses[gr];
+                        let entropy = match self.cfg.mode {
+                            EngineMode::GreedyEntropy => entropy_from_row(row, &self.cand_cols),
+                            EngineMode::WeightedTiebreak => {
+                                weighted_entropy_from_row(row, &self.cand_cols, weights)
+                            }
+                        };
+                        let exp = expected_guesses_from_row(row, &self.cand_cols, weights, cfg);
+                        self.make_suggestion(g, entropy, exp, cand_set)
+                    })
+                    .collect()
+            }
+            None => {
+                let pool: Vec<Word> = if explore {
+                    guess_pool(&self.candidates, &self.guesses, &ExploreConfig::default()).into_owned()
+                } else {
+                    self.candidates.clone()
+                };
+                pool.iter()
+                    .map(|g| {
+                        let entropy = match self.cfg.mode {
+                            EngineMode::GreedyEntropy => entropy_of_guess(g, &self.candidates),
+                            EngineMode::WeightedTiebreak => {
+                                weighted_entropy_of_guess(g, &self.candidates, weights)
+                            }
+                        };
+                        let exp = expected_guesses(g, &self.candidates, weights, cfg);
+                        self.make_suggestion(*g, entropy, exp, cand_set)
+                    })
+                    .collect()
+            }
+        }
+    }
+
+    /// Depth-2 score for a guess, matrix-accelerated when available.
+    fn two_step_score(&self, g: &Word, weights: &[f64], cfg: &ScoreConfig) -> f64 {
+        match &self.matrix {
+            Some(m) => match self.guess_index.get(g) {
+                Some(&g_row) => {
+                    let row = m.row(g_row);
+                    let mut buckets: HashMap<u8, Vec<usize>> = HashMap::new();
+                    let mut total = 0.0;
+                    for (i, &col) in self.cand_cols.iter().enumerate() {
+                        buckets.entry(row[col]).or_default().push(i);
+                        total += weights[i];
+                    }
+                    if total <= 0.0 {
+                        return 1.0;
+                    }
+                    let green = ALL_GREEN.0;
+                    let mut acc = 1.0;
+                    for (pat, idxs) in &buckets {
+                        if *pat == green {
+                            continue;
+                        }
+                        let w_s: f64 = idxs.iter().map(|&i| weights[i]).sum();
+                        let sub_cols: Vec<usize> = idxs.iter().map(|&i| self.cand_cols[i]).collect();
+                        let sub_w: Vec<f64> = idxs.iter().map(|&i| weights[i]).collect();
+                        let best = idxs
+                            .iter()
+                            .map(|&i| {
+                                let fr = self.guess_index[&self.candidates[i]];
+                                expected_guesses_from_row(m.row(fr), &sub_cols, &sub_w, cfg)
+                            })
+                            .fold(f64::INFINITY, f64::min);
+                        acc += (w_s / total) * best;
+                    }
+                    acc
+                }
+                None => expected_guesses_2ply(g, &self.candidates, weights, cfg),
+            },
+            None => expected_guesses_2ply(g, &self.candidates, weights, cfg),
+        }
     }
 
     /// Top-N suggestions ranked by the active engine mode.
@@ -254,39 +423,13 @@ impl Session {
             return Vec::new();
         }
         let weights = self.candidate_weights();
-        let cand_set: std::collections::HashSet<Word> = self.candidates.iter().copied().collect();
-
-        // Build the pool to score. Exploration over the full dictionary only helps once we
-        // have feedback to split; for the opener (no history) the candidate pool is both
-        // sufficient and far cheaper, keeping launch responsive.
-        let explore = self.cfg.mode == EngineMode::WeightedTiebreak && !self.history.is_empty();
-        let pool: Vec<Word> = if explore {
-            guess_pool(&self.candidates, &self.guesses, &ExploreConfig::default()).into_owned()
-        } else {
-            self.candidates.clone()
-        };
-
+        let cand_set: HashSet<Word> = self.candidates.iter().copied().collect();
         let score_cfg = ScoreConfig::default();
-        let mut scored: Vec<Suggestion> = pool
-            .iter()
-            .map(|g| {
-                let entropy = match self.cfg.mode {
-                    EngineMode::GreedyEntropy => entropy_of_guess(g, &self.candidates),
-                    EngineMode::WeightedTiebreak => {
-                        weighted_entropy_of_guess(g, &self.candidates, &weights)
-                    }
-                };
-                let exp_guesses = expected_guesses(g, &self.candidates, &weights, &score_cfg);
-                Suggestion {
-                    word: g.as_str(),
-                    entropy,
-                    exp_guesses,
-                    is_candidate: cand_set.contains(g),
-                    prior: self.priors.weight(g),
-                    past_answer: self.past_info(g),
-                }
-            })
-            .collect();
+
+        // Explore the full dictionary only once there is feedback to split; the opener uses the
+        // candidate pool (cheaper, and the matrix path makes it fast either way).
+        let explore = self.cfg.mode == EngineMode::WeightedTiebreak && !self.history.is_empty();
+        let mut scored = self.score_pool(&weights, &cand_set, &score_cfg, explore);
 
         // GreedyEntropy: rank by entropy desc. Weighted: by expected guesses asc. Tiebreak alpha.
         match self.cfg.mode {
@@ -315,7 +458,7 @@ impl Session {
             let k = top_n.max(15).min(scored.len());
             for s in scored.iter_mut().take(k) {
                 if let Ok(g) = Word::parse(&s.word) {
-                    s.exp_guesses = expected_guesses_2ply(&g, &self.candidates, &weights, &score_cfg);
+                    s.exp_guesses = self.two_step_score(&g, &weights, &score_cfg);
                 }
             }
             scored[..k].sort_by(|a, b| {
@@ -395,10 +538,16 @@ impl Session {
             .candidates
             .iter()
             .map(|c| {
-                let entropy = if compute_entropy {
-                    Some(weighted_entropy_of_guess(c, &self.candidates, &weights))
-                } else {
+                let entropy = if !compute_entropy {
                     None
+                } else if let Some(m) = &self.matrix {
+                    Some(weighted_entropy_from_row(
+                        m.row(self.guess_index[c]),
+                        &self.cand_cols,
+                        &weights,
+                    ))
+                } else {
+                    Some(weighted_entropy_of_guess(c, &self.candidates, &weights))
                 };
                 (*c, self.weight_of(c), self.priors.weight(c), entropy)
             })
@@ -543,6 +692,76 @@ mod tests {
         let tiles: Vec<String> = expected.iter().map(|&t| tile_name(t)).collect();
         assert_eq!(view.rows[0].tiles, tiles);
         assert!(!view.solved);
+    }
+
+    fn equiv_lists() -> Vec<Word> {
+        vec![
+            w("plant"), w("crane"), w("slate"), w("point"), w("brick"), w("grace"),
+            w("trace"), w("adieu"), w("mirth"), w("frown"),
+        ]
+    }
+
+    fn matrix_and_plain(cfg: SessionConfig) -> (Session, Session) {
+        let list = equiv_lists();
+        let mk = || {
+            Session::with_lists(
+                list.clone(),
+                list.clone(),
+                Priors::load_default(),
+                PastAnswers::parse("date,word\n"),
+                cfg,
+            )
+        };
+        let plain = mk();
+        let mut mat = mk();
+        mat.attach_matrix(Arc::new(PatternMatrix::build(&list, &list)));
+        (mat, plain)
+    }
+
+    fn assert_suggestions_match(a: &[Suggestion], b: &[Suggestion]) {
+        assert_eq!(a.len(), b.len());
+        for (x, y) in a.iter().zip(b.iter()) {
+            assert_eq!(x.word, y.word, "word order differs");
+            assert!((x.entropy - y.entropy).abs() < 1e-9, "entropy {} vs {}", x.entropy, y.entropy);
+            assert!((x.exp_guesses - y.exp_guesses).abs() < 1e-9, "exp {} vs {}", x.exp_guesses, y.exp_guesses);
+            assert_eq!(x.is_candidate, y.is_candidate);
+        }
+    }
+
+    #[test]
+    fn matrix_path_matches_compute_pattern_weighted() {
+        let (mut mat, mut plain) = matrix_and_plain(test_cfg(EngineMode::WeightedTiebreak, PastAnswerMode::Off));
+        let obs = compute_pattern(&w("trace"), &w("plant"));
+        mat.submit(w("trace"), obs);
+        plain.submit(w("trace"), obs);
+        assert_suggestions_match(&mat.suggest(8), &plain.suggest(8));
+        let cm = mat.candidates(50);
+        let cp = plain.candidates(50);
+        assert_eq!(cm.words.len(), cp.words.len());
+        for (x, y) in cm.words.iter().zip(cp.words.iter()) {
+            assert_eq!(x.word, y.word);
+            match (x.entropy, y.entropy) {
+                (Some(ex), Some(ey)) => assert!((ex - ey).abs() < 1e-9),
+                (None, None) => {}
+                _ => panic!("entropy presence differs"),
+            }
+        }
+    }
+
+    #[test]
+    fn matrix_path_matches_greedy_and_two_step() {
+        let (mut mat, mut plain) = matrix_and_plain(test_cfg(EngineMode::GreedyEntropy, PastAnswerMode::Off));
+        let obs = compute_pattern(&w("trace"), &w("crane"));
+        mat.submit(w("trace"), obs);
+        plain.submit(w("trace"), obs);
+        assert_suggestions_match(&mat.suggest(8), &plain.suggest(8));
+
+        let mut cfg = test_cfg(EngineMode::WeightedTiebreak, PastAnswerMode::Off);
+        cfg.two_step = true;
+        let (mut mat2, mut plain2) = matrix_and_plain(cfg);
+        mat2.submit(w("adieu"), compute_pattern(&w("adieu"), &w("point")));
+        plain2.submit(w("adieu"), compute_pattern(&w("adieu"), &w("point")));
+        assert_suggestions_match(&mat2.suggest(8), &plain2.suggest(8));
     }
 
     #[test]

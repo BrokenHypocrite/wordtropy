@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import type { CandidatesView, GameView, Settings, Suggestion, Tile, WordListInfo } from "./types";
 import { Cheat } from "./components/Cheat";
@@ -10,6 +10,7 @@ import { SuggestionsPanel } from "./components/SuggestionsPanel";
 import { CandidateList } from "./components/CandidateList";
 import { Controls } from "./components/Controls";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { Splash } from "./components/Splash";
 
 const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0 };
 const TOP_N = 10;
@@ -39,6 +40,9 @@ export function App() {
   const [revealed, setRevealed] = useState<string | null>(null);
   const [suggestOpen, setSuggestOpen] = useState(true);
   const [candOpen, setCandOpen] = useState(true);
+  const [building, setBuilding] = useState(false);
+  const [matrixPct, setMatrixPct] = useState(0);
+  const readyPools = useRef<Set<string>>(new Set());
 
   const refresh = useCallback(async (id: number) => {
     setLoading(true);
@@ -52,7 +56,15 @@ export function App() {
   }, []);
 
   const startGame = useCallback(
-    async (m: "assist" | "practice") => {
+    async (m: "assist" | "practice", s: Settings) => {
+      // Ensure the matrix for this pool is built (splash only the first time per pool).
+      if (!readyPools.current.has(s.pool)) {
+        setMatrixPct(0);
+        setBuilding(true);
+        await api.ensureMatrix();
+        readyPools.current.add(s.pool);
+        setBuilding(false);
+      }
       const id = m === "practice" ? await api.newPractice() : await api.newGame();
       setSession(id);
       setView(EMPTY_VIEW);
@@ -63,13 +75,21 @@ export function App() {
     [refresh]
   );
 
+  // Matrix-build progress for the splash.
+  useEffect(() => {
+    const unlisten = api.onMatrixProgress((pct) => setMatrixPct(pct));
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, []);
+
   // Initial load.
   useEffect(() => {
     (async () => {
       const [s, wl] = await Promise.all([api.getSettings(), api.listWordLists()]);
       setSettings(s);
       setWordLists(wl);
-      await startGame("assist");
+      await startGame("assist", s);
     })();
   }, [startGame]);
 
@@ -82,20 +102,21 @@ export function App() {
     async (s: Settings) => {
       setSettings(s);
       await api.setSettings(s);
-      await startGame(mode);
+      await startGame(mode, s);
     },
     [startGame, mode]
   );
 
   const switchMode = useCallback(
     async (m: "assist" | "practice") => {
+      if (!settings) return;
       setMode(m);
       // Suggestions and candidates start expanded in assist, collapsed in practice.
       setSuggestOpen(m === "assist");
       setCandOpen(m === "assist");
-      await startGame(m);
+      await startGame(m, settings);
     },
-    [startGame]
+    [startGame, settings]
   );
 
   const doSubmit = useCallback(async () => {
@@ -126,7 +147,7 @@ export function App() {
   const doReset = useCallback(async () => {
     if (session === null || !settings) return;
     if (mode === "practice") {
-      await startGame("practice");
+      await startGame("practice", settings);
       return;
     }
     const id = await api.reset(session);
@@ -189,6 +210,7 @@ export function App() {
 
   return (
     <>
+      {building && <Splash pct={matrixPct} />}
       <Titlebar mode={mode} onMode={switchMode} />
       <div className="app">
         <div className="col left">

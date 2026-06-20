@@ -28,6 +28,37 @@ pub fn entropy_of_guess(guess: &Word, candidates: &[Word]) -> f64 {
     entropy_from_counts(&counts, candidates.len() as u32)
 }
 
+/// Uniform entropy from a precomputed matrix row: `row[col]` is the pattern of the guess against
+/// the answer at that column. `cand_cols` are the columns of the current candidates.
+pub fn entropy_from_row(row: &[u8], cand_cols: &[usize]) -> f64 {
+    let mut counts = [0u32; NUM_PATTERNS];
+    for &c in cand_cols {
+        counts[row[c] as usize] += 1;
+    }
+    entropy_from_counts(&counts, cand_cols.len() as u32)
+}
+
+/// Weighted entropy from a matrix row; `weights` aligns to `cand_cols`.
+pub fn weighted_entropy_from_row(row: &[u8], cand_cols: &[usize], weights: &[f64]) -> f64 {
+    let mut mass = [0f64; NUM_PATTERNS];
+    let mut total = 0.0;
+    for (i, &c) in cand_cols.iter().enumerate() {
+        mass[row[c] as usize] += weights[i];
+        total += weights[i];
+    }
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let mut h = 0.0;
+    for &m in mass.iter() {
+        if m > 0.0 {
+            let p = m / total;
+            h -= p * p.log2();
+        }
+    }
+    h
+}
+
 /// Expected information (bits) of `guess` where each candidate carries a prior weight; `P[s]`
 /// is the normalized summed weight of the candidates in bucket `s`. `weights` aligns to
 /// `candidates`.

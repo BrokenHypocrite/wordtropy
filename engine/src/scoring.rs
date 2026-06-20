@@ -54,6 +54,36 @@ pub fn expected_guesses(
     acc
 }
 
+/// Expected guesses from a precomputed matrix row; `weights` aligns to `cand_cols`.
+pub fn expected_guesses_from_row(
+    row: &[u8],
+    cand_cols: &[usize],
+    weights: &[f64],
+    cfg: &ScoreConfig,
+) -> f64 {
+    let mut wmass = [0f64; NUM_PATTERNS];
+    let mut counts = [0u32; NUM_PATTERNS];
+    let mut total = 0.0;
+    for (i, &c) in cand_cols.iter().enumerate() {
+        let s = row[c] as usize;
+        wmass[s] += weights[i];
+        counts[s] += 1;
+        total += weights[i];
+    }
+    if total <= 0.0 {
+        return 1.0;
+    }
+    let green = ALL_GREEN.0 as usize;
+    let mut acc = 1.0;
+    for s in 0..NUM_PATTERNS {
+        if counts[s] == 0 || s == green {
+            continue;
+        }
+        acc += (wmass[s] / total) * future(counts[s], cfg.lambda);
+    }
+    acc
+}
+
 /// Two-step (depth-2) expected guesses: play `guess` now, then for each resulting color bucket
 /// pick the best follow-up among the remaining candidates and use its one-ply estimate. More
 /// accurate than the one-ply objective but costlier, so it is used only to refine a shortlist.
