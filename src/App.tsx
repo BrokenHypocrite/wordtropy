@@ -37,6 +37,8 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<"assist" | "practice">("assist");
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(true);
+  const [candOpen, setCandOpen] = useState(true);
 
   const refresh = useCallback(async (id: number) => {
     setLoading(true);
@@ -88,6 +90,9 @@ export function App() {
   const switchMode = useCallback(
     async (m: "assist" | "practice") => {
       setMode(m);
+      // Suggestions and candidates start expanded in assist, collapsed in practice.
+      setSuggestOpen(m === "assist");
+      setCandOpen(m === "assist");
       await startGame(m);
     },
     [startGame]
@@ -229,8 +234,18 @@ export function App() {
       </div>
 
         <div className="col right">
-          <SuggestionsPanel suggestions={suggestions} loading={loading} onPick={pickSuggestion} />
-          <CandidateList cands={cands} />
+          <SuggestionsPanel
+            suggestions={suggestions}
+            loading={loading}
+            onPick={pickSuggestion}
+            open={suggestOpen}
+            onToggle={() => setSuggestOpen((o) => !o)}
+          />
+          <CandidateList
+            cands={cands}
+            open={candOpen}
+            onToggle={() => setCandOpen((o) => !o)}
+          />
         </div>
       </div>
     </>

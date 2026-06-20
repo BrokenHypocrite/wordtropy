@@ -29,7 +29,7 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
     onChange({ ...settings, [key]: value });
 
   return (
-    <div className="panel settings">
+    <div className={open ? "panel settings expanded" : "panel settings"}>
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
         <SettingsIcon className="icon" /> Settings
         <span className="spacer" />

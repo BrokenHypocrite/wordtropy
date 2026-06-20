@@ -127,6 +127,12 @@ body,
   background: #c0392b;
   color: #fff;
 }
+.tb-info {
+  color: var(--badge);
+}
+.tb-info:hover {
+  color: var(--badge);
+}
 
 .app {
   display: grid;
@@ -266,13 +272,17 @@ h1 {
 
 .panel h2 {
   font-size: 14px;
-  margin: 0 0 10px;
+  margin: 0;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* Only add the gap below the title when the card is expanded, so collapsed cards stay symmetric. */
+.panel.expanded h2 {
+  margin-bottom: 12px;
 }
 .panel h2.clickable {
   cursor: pointer;

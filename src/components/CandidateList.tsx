@@ -4,6 +4,8 @@ import type { CandidatesView, WeightedWord } from "../types";
 
 interface Props {
   cands: CandidatesView | null;
+  open: boolean;
+  onToggle: () => void;
 }
 
 type SortKey = "weight" | "entropy" | "prior" | "alpha";
@@ -34,8 +36,7 @@ function sortWords(words: WeightedWord[], key: SortKey): WeightedWord[] {
   return copy;
 }
 
-export function CandidateList({ cands }: Props) {
-  const [open, setOpen] = useState(false);
+export function CandidateList({ cands, open, onToggle }: Props) {
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<SortKey>("weight");
   const [hidePast, setHidePast] = useState(false);
@@ -51,8 +52,8 @@ export function CandidateList({ cands }: Props) {
   }, [cands, filter, sort, hidePast]);
 
   return (
-    <div className={open ? "panel grow" : "panel"}>
-      <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
+    <div className={open ? "panel grow expanded" : "panel"}>
+      <h2 className="clickable" onClick={onToggle}>
         <ListTree className="icon" /> Candidates ({total.toLocaleString()})
         <span className="spacer" />
         {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}

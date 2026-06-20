@@ -40,7 +40,12 @@ export function Titlebar({ mode, onMode }: Props) {
         </button>
       </div>
       <div className="tb-right">
-        <button className="tb-btn" title="About & how to use" aria-label="About" onClick={openHelp}>
+        <button
+          className="tb-btn tb-info"
+          title="About & how to use"
+          aria-label="About"
+          onClick={openHelp}
+        >
           <Info className="icon" />
         </button>
         <button
