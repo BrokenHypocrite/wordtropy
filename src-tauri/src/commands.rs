@@ -75,7 +75,7 @@ pub fn list_word_lists() -> Cmd<Vec<WordListInfo>> {
         },
         WordListInfo {
             id: "current".into(),
-            label: "Current".into(),
+            label: "Curated".into(),
             count: load_answers_current().map(|v| v.len()).unwrap_or(0),
         },
         WordListInfo {
@@ -213,24 +213,25 @@ pub fn open_external(url: String) -> Cmd<()> {
 pub fn ensure_matrix(app: AppHandle, state: State<'_, Mutex<AppState>>) -> Cmd<()> {
     use std::sync::Arc;
     use wordtropy_engine::matrix::PatternMatrix;
-    use wordtropy_engine::words::{list_hash, load_answers, load_answers_current, load_guesses, Word};
+    use wordtropy_engine::session::{pool_lists, PoolChoice};
+    use wordtropy_engine::words::list_hash;
 
-    // Pool to build (skip if already in memory).
-    let pool = {
+    // Pool to build (skip if already in memory) + the live updates to augment with.
+    let (pool, extra_past) = {
         let app_state = state.lock().map_err(|_| "state poisoned")?;
         if app_state.matrices.contains_key(&app_state.settings.pool) {
             let _ = app.emit("matrix-progress", 100u32);
             return Ok(());
         }
-        app_state.settings.pool.clone()
+        (app_state.settings.pool.clone(), app_state.extra_past.clone())
     };
 
-    let guesses = load_guesses().map_err(|e| format!("{:?}", e))?;
-    let answers: Vec<Word> = match pool.as_str() {
-        "original" => load_answers().map_err(|e| format!("{:?}", e))?,
-        "full" => guesses.clone(),
-        _ => load_answers_current().map_err(|e| format!("{:?}", e))?,
+    let pool_choice = match pool.as_str() {
+        "original" => PoolChoice::Original,
+        "full" => PoolChoice::FullList,
+        _ => PoolChoice::Current,
     };
+    let (guesses, answers) = pool_lists(pool_choice, &extra_past).map_err(|e| format!("{:?}", e))?;
 
     let cache_path = app.path().app_data_dir().ok().map(|d| {
         d.join(format!(

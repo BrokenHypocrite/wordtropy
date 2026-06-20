@@ -12,7 +12,7 @@ const HARD_MODE_HELP =
   "Hard mode: every guess must reuse all revealed hints; greens stay in place and yellows must appear. Off lets the solver play any word for maximum information (recommended).";
 
 const POOL_HELP =
-  "Which words can be the answer. Original = the 2,315 pre-NYT answers (reproduces the paper). Current = original + words NYT has since used (recommended). Full list = any valid guess (safest, never excludes a real answer).";
+  "Which words can be the answer. Original = the 2,315 pre-NYT answers (reproduces the paper). Curated = original + every word NYT has used. Full list = any valid guess (safest, never excludes a real answer; the default). All pools auto-include NYT's latest answers.";
 
 const ENGINE_HELP =
   "Weighted + tiebreak: frequency-aware, minimizes expected guesses and prefers words that could win now (recommended, ~3.47 avg). Greedy entropy: the paper's pure maximum-information method.";

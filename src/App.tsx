@@ -18,7 +18,7 @@ const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0, widened: f
 
 const POOL_LABEL: Record<string, string> = {
   original: "original",
-  current: "current",
+  current: "curated",
   full: "full",
 };
 const TOP_N = 10;

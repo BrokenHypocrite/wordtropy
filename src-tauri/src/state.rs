@@ -9,7 +9,7 @@ use wordtropy_engine::solver::EngineMode;
 
 /// User-facing settings, persisted to app config.
 #[derive(Serialize, Deserialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub mode: String,            // "greedy" | "weighted"
     pub hard_mode: bool,
@@ -24,10 +24,10 @@ impl Default for Settings {
         Settings {
             mode: "weighted".into(),
             hard_mode: false,
-            pool: "current".into(),
+            pool: "full".into(),
             past_answer_mode: "recency".into(),
             theme: "dark".into(),
-            two_step: false,
+            two_step: true,
         }
     }
 }

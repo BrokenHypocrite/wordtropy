@@ -116,6 +116,39 @@ pub struct CandidatesView {
     pub words: Vec<WeightedWord>,
 }
 
+/// Append words from `extra` not already in `list` (in `extra`'s order).
+fn append_missing(list: &mut Vec<Word>, extra: &[Word]) {
+    let present: HashSet<Word> = list.iter().copied().collect();
+    for &w in extra {
+        if !present.contains(&w) {
+            list.push(w);
+        }
+    }
+}
+
+/// Build the (guess list, answer pool) for a pool choice, augmented with all NYT answers from the
+/// merged history (`extra_past` = live updates CSV). This keeps the Full and Curated pools (and
+/// the guess list used for exploration/widening) inclusive of any words NYT has used up to today,
+/// including new ones not in the original lists. Original stays pure for paper reproduction.
+pub fn pool_lists(
+    pool: PoolChoice,
+    extra_past: &str,
+) -> Result<(Vec<Word>, Vec<Word>), crate::words::WordError> {
+    let nyt = PastAnswers::load_default_with_extra(extra_past).answer_words();
+    let mut guesses = load_guesses()?;
+    append_missing(&mut guesses, &nyt);
+    let base = match pool {
+        PoolChoice::Original => load_answers()?,
+        PoolChoice::Current => {
+            let mut a = load_answers_current()?;
+            append_missing(&mut a, &nyt);
+            a
+        }
+        PoolChoice::FullList => guesses.clone(),
+    };
+    Ok((guesses, base))
+}
+
 /// A running game.
 pub struct Session {
     guesses: Vec<Word>,
@@ -150,12 +183,7 @@ impl Session {
     /// Build a session from the bundled lists per `cfg.pool`. `extra_past` is an optional CSV of
     /// live past-answer updates (empty string for none) merged over the bundled history.
     pub fn new(cfg: SessionConfig, extra_past: &str) -> Result<Session, crate::words::WordError> {
-        let guesses = load_guesses()?;
-        let base = match cfg.pool {
-            PoolChoice::Original => load_answers()?,
-            PoolChoice::Current => load_answers_current()?,
-            PoolChoice::FullList => guesses.clone(),
-        };
+        let (guesses, base) = pool_lists(cfg.pool, extra_past)?;
         Ok(Session::with_lists(
             guesses,
             base,

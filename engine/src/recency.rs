@@ -113,6 +113,14 @@ impl PastAnswers {
         self.by_day.keys().copied().max()
     }
 
+    /// All words that have ever been an answer (sorted, unique). Used to keep the answer pools
+    /// in sync with NYT additions.
+    pub fn answer_words(&self) -> Vec<Word> {
+        let mut v: Vec<Word> = self.used.keys().copied().collect();
+        v.sort();
+        v
+    }
+
     /// Days since `w` was last used as of `today`; `None` if never used, or last used today or
     /// later. Today's answer is the *current* puzzle, not a spent past answer, so it must not be
     /// penalized or excluded — only strictly-past uses count.
