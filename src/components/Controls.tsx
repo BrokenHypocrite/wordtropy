@@ -17,8 +17,8 @@ export function Controls({ canSubmit, canUndo, onSubmit, onUndo, onReset }: Prop
       <button onClick={onUndo} disabled={!canUndo}>
         <Undo className="icon" /> Undo
       </button>
-      <button onClick={onReset}>
-        <RotateCcw className="icon" /> Reset
+      <button onClick={onReset} title="Reset" aria-label="Reset">
+        <RotateCcw className="icon" />
       </button>
     </div>
   );

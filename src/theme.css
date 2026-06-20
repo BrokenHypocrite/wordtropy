@@ -460,3 +460,11 @@ input[type="text"] {
   text-transform: uppercase;
   color: var(--green);
 }
+.cheat-btn {
+  background: var(--past);
+  border-color: var(--past);
+  color: #fff;
+}
+.cheat-btn:hover {
+  filter: brightness(1.08);
+}

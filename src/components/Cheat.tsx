@@ -15,8 +15,13 @@ export function Cheat() {
 
   return (
     <>
-      <button onClick={() => setStage("confirm")} title="Reveal today's answer">
-        <Eye className="icon" /> Cheat
+      <button
+        className="cheat-btn"
+        onClick={() => setStage("confirm")}
+        title="Cheat — reveal today's answer"
+        aria-label="Cheat — reveal today's answer"
+      >
+        <Eye className="icon" />
       </button>
       {stage !== "closed" && (
         <div className="modal-overlay" onClick={() => setStage("closed")}>
@@ -35,7 +40,7 @@ export function Cheat() {
             ) : word ? (
               <>
                 <h3 className="cheat-word">{word}</h3>
-                <p className="muted">You cheater. 😏</p>
+                <p className="muted">You cheater.</p>
                 <div className="controls">
                   <button onClick={() => setStage("closed")}>Close</button>
                 </div>

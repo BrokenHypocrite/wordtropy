@@ -178,7 +178,7 @@ export function App() {
           <Cheat />
         </div>
         {view.solved ? (
-          <p className="solved">Solved in {view.rows.length}! 🎉</p>
+          <p className="solved">Solved in {view.rows.length}!</p>
         ) : (
           <p className="muted">{answersLabel(remaining)}</p>
         )}
