@@ -24,6 +24,14 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let handle = app.handle().clone();
+
+            // Set a high-res (256px) window icon so Windows downscales for the taskbar (crisp)
+            // instead of upscaling a small default (pixelated).
+            if let Some(win) = app.get_webview_window("main") {
+                let rgba = include_bytes!("../icons/icon-256.rgba");
+                let _ = win.set_icon(tauri::image::Image::new(rgba, 256, 256));
+            }
+
             let settings = persist::load_settings(&handle);
             let mut st = AppState::new(settings);
             st.extra_past = refresh::read_updates(&handle);
