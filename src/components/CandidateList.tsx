@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown, ChevronRight, History, ListTree } from "lucide-react";
 import type { CandidatesView } from "../types";
 
 interface Props {
@@ -11,7 +12,8 @@ export function CandidateList({ cands }: Props) {
   return (
     <div className="panel">
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
-        {open ? "▾" : "▸"} Candidates ({total})
+        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
+        <ListTree className="icon" /> Candidates ({total.toLocaleString()})
       </h2>
       {open && cands && (
         <div className="candidate-list">
@@ -21,7 +23,7 @@ export function CandidateList({ cands }: Props) {
                 {w.word}
                 {w.pastAnswer && (
                   <span className="badge past" title={`used ${w.pastAnswer.daysAgo}d ago`}>
-                    ⟲
+                    <History className="icon" />
                   </span>
                 )}
               </span>
@@ -29,7 +31,7 @@ export function CandidateList({ cands }: Props) {
             </div>
           ))}
           {cands.words.length < total && (
-            <div className="muted">…and {total - cands.words.length} more</div>
+            <div className="muted">…and {(total - cands.words.length).toLocaleString()} more</div>
           )}
         </div>
       )}

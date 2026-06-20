@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ChevronDown, ChevronRight, Settings as SettingsIcon } from "lucide-react";
 import type { Settings, WordListInfo } from "../types";
 
 interface Props {
@@ -7,14 +9,20 @@ interface Props {
 }
 
 export function SettingsPanel({ settings, wordLists, onChange }: Props) {
+  const [open, setOpen] = useState(false);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     onChange({ ...settings, [key]: value });
 
   return (
     <div className="panel settings">
-      <h2>Settings</h2>
+      <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
+        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
+        <SettingsIcon className="icon" /> Settings
+      </h2>
 
-      <label>
+      {open && (
+        <>
+          <label>
         Engine
         <select value={settings.mode} onChange={(e) => set("mode", e.target.value as Settings["mode"])}>
           <option value="weighted">Weighted + tiebreak</option>
@@ -74,7 +82,9 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
         />
       </label>
 
-      <p className="muted">Changing engine, pool, or past-answer mode starts a new game.</p>
+          <p className="muted">Changing engine, pool, or past-answer mode starts a new game.</p>
+        </>
+      )}
     </div>
   );
 }

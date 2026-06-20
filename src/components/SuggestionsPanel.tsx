@@ -1,3 +1,4 @@
+import { History, Lightbulb, Target } from "lucide-react";
 import type { Suggestion } from "../types";
 
 interface Props {
@@ -13,7 +14,9 @@ function pastTitle(days: number): string {
 export function SuggestionsPanel({ suggestions, loading, onPick }: Props) {
   return (
     <div className="panel">
-      <h2>Suggestions</h2>
+      <h2>
+        <Lightbulb className="icon" /> Suggestions
+      </h2>
       {loading && <p className="muted">Thinking…</p>}
       {!loading && suggestions.length === 0 && (
         <p className="muted">No candidates left — check the tile colors.</p>
@@ -22,10 +25,14 @@ export function SuggestionsPanel({ suggestions, loading, onPick }: Props) {
         <div className="suggestion" key={s.word} onClick={() => onPick(s.word)}>
           <span className="word">
             {s.word}
-            {s.isCandidate && <span className="badge" title="could be the answer">answer?</span>}
+            {s.isCandidate && (
+              <span className="badge" title="could be the answer">
+                <Target className="icon" /> answer
+              </span>
+            )}
             {s.pastAnswer && (
               <span className="badge past" title={pastTitle(s.pastAnswer.daysAgo)}>
-                ⟲ {s.pastAnswer.daysAgo}d
+                <History className="icon" /> {s.pastAnswer.daysAgo}d
               </span>
             )}
           </span>

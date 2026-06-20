@@ -17,6 +17,10 @@ function nextTile(t: Tile): Tile {
   return t === "gray" ? "yellow" : t === "yellow" ? "green" : "gray";
 }
 
+function answersLabel(n: number): string {
+  return `${n.toLocaleString()} possible ${n === 1 ? "answer" : "answers"} remaining`;
+}
+
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [wordLists, setWordLists] = useState<WordListInfo[]>([]);
@@ -148,10 +152,11 @@ export function App() {
   }, [editing, doSubmit]);
 
   const canSubmit = editing && current.letters.every((l) => l !== "");
+  const remaining = cands ? cands.total : view.remaining;
 
   return (
     <div className="app">
-      <div className="col">
+      <div className="col left">
         <div>
           <h1>WORDTROPY</h1>
           <p className="subtitle">Information-theory Wordle solver</p>
@@ -167,11 +172,11 @@ export function App() {
         {view.solved ? (
           <p className="solved">Solved in {view.rows.length}! 🎉</p>
         ) : (
-          <p className="muted">{view.remaining} possible answer(s) remaining</p>
+          <p className="muted">{answersLabel(remaining)}</p>
         )}
       </div>
 
-      <div className="col">
+      <div className="col right">
         <SuggestionsPanel suggestions={suggestions} loading={loading} onPick={pickSuggestion} />
         <CandidateList cands={cands} />
         {settings && (

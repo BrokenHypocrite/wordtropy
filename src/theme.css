@@ -64,19 +64,49 @@ body {
   font-family: var(--font);
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 .app {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.2fr);
+  grid-template-columns: minmax(340px, 1fr) minmax(340px, 1.1fr);
   gap: 24px;
   max-width: 1080px;
   margin: 0 auto;
   padding: 20px;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .col {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
+}
+
+/* Board side stays put; only the right column scrolls. */
+.col.left {
+  overflow: hidden;
+}
+.col.right {
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  vertical-align: middle;
+}
+.row-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 h1 {
@@ -153,9 +183,15 @@ h1 {
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .panel h2.clickable {
   cursor: pointer;
+}
+.panel h2 .spacer {
+  flex: 1;
 }
 
 .suggestion {
@@ -188,12 +224,20 @@ h1 {
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 10px;
   background: var(--badge);
   color: #fff;
   margin-left: 6px;
+  vertical-align: middle;
+}
+.badge .icon {
+  width: 11px;
+  height: 11px;
 }
 .badge.past {
   background: var(--past);
@@ -212,6 +256,9 @@ button {
   padding: 8px 12px;
   cursor: pointer;
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 button.primary {
   background: var(--accent);

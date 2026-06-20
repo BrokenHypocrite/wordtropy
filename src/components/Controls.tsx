@@ -1,3 +1,5 @@
+import { CornerDownLeft, RotateCcw, Undo } from "lucide-react";
+
 interface Props {
   canSubmit: boolean;
   canUndo: boolean;
@@ -10,12 +12,14 @@ export function Controls({ canSubmit, canUndo, onSubmit, onUndo, onReset }: Prop
   return (
     <div className="controls">
       <button className="primary" onClick={onSubmit} disabled={!canSubmit}>
-        Submit row (Enter)
+        <CornerDownLeft className="icon" /> Submit row
       </button>
       <button onClick={onUndo} disabled={!canUndo}>
-        Undo
+        <Undo className="icon" /> Undo
       </button>
-      <button onClick={onReset}>Reset</button>
+      <button onClick={onReset}>
+        <RotateCcw className="icon" /> Reset
+      </button>
     </div>
   );
 }
