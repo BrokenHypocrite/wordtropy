@@ -14,6 +14,12 @@ const HARD_MODE_HELP =
 const POOL_HELP =
   "Which words can be the answer. Original = the 2,315 pre-NYT answers (reproduces the paper). Current = original + words NYT has since used (recommended). Full list = any valid guess (safest, never excludes a real answer).";
 
+const ENGINE_HELP =
+  "Weighted + tiebreak: frequency-aware, minimizes expected guesses and prefers words that could win now (recommended, ~3.47 avg). Greedy entropy: the paper's pure maximum-information method.";
+
+const PAST_ANSWER_HELP =
+  "How previously-used answers are handled. Recency-weighted: down-weight recently-used words (NYT rarely repeats soon; recommended). Off: ignore answer history. Hard exclude: drop all past answers (risky if NYT reuses an old word). Today's answer is never penalized.";
+
 export function SettingsPanel({ settings, wordLists, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
@@ -22,14 +28,17 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
   return (
     <div className="panel settings">
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
-        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
         <SettingsIcon className="icon" /> Settings
+        <span className="spacer" />
+        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
       </h2>
 
       {open && (
         <>
           <label>
-        Engine
+        <span className="label-with-help" title={ENGINE_HELP}>
+          Engine <span className="muted">(?)</span>
+        </span>
         <select value={settings.mode} onChange={(e) => set("mode", e.target.value as Settings["mode"])}>
           <option value="weighted">Weighted + tiebreak</option>
           <option value="greedy">Greedy entropy (paper)</option>
@@ -50,7 +59,9 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
       </label>
 
       <label>
-        Past answers
+        <span className="label-with-help" title={PAST_ANSWER_HELP}>
+          Past answers <span className="muted">(?)</span>
+        </span>
         <select
           value={settings.pastAnswerMode}
           onChange={(e) => set("pastAnswerMode", e.target.value as Settings["pastAnswerMode"])}

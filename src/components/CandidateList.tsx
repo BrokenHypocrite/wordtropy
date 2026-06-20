@@ -53,8 +53,9 @@ export function CandidateList({ cands }: Props) {
   return (
     <div className={open ? "panel grow" : "panel"}>
       <h2 className="clickable" onClick={() => setOpen((o) => !o)}>
-        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
         <ListTree className="icon" /> Candidates ({total.toLocaleString()})
+        <span className="spacer" />
+        {open ? <ChevronDown className="icon" /> : <ChevronRight className="icon" />}
       </h2>
       {open && cands && (
         <>
