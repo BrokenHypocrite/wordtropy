@@ -56,11 +56,16 @@ scoring, and the opener is cached for instant new games.
 
 ## Install
 
-Download an installer from the project's Releases and run it:
+Download an installer from the [**Releases**](https://github.com/BrokenHypocrite/wordtropy/releases)
+page and run it:
 
 - **Windows:** `Wordtropy_x64-setup.exe` (NSIS) or `Wordtropy_x64_en-US.msi`
-- **macOS:** `Wordtropy_universal.dmg`
+- **macOS:** the universal `.dmg`
 - **Linux:** `.AppImage` (most portable) or `.deb` / `.rpm`
+
+> **Tested on Windows only.** The macOS and Linux builds are produced by CI and have not been
+> tested by the author, so they may have rough edges (the custom title bar in particular is not
+> yet native on macOS). Bug reports and feedback are welcome.
 
 The apps are currently **unsigned**: Windows shows a SmartScreen prompt (More info, then Run
 anyway), macOS needs right-click then Open the first time, and the Linux `.deb`/`.rpm` require
