@@ -10,6 +10,8 @@ recency-weighted past answers, an expected-guesses objective, exploratory guessi
 optional two-step lookahead. On the original answer set it reaches a **100% solve rate at ~3.47
 average guesses** (the exact dynamic-programming optimum is ~3.42).
 
+![Wordtropy screenshot](wordtropy-screenshot.png)
+
 ## What it does
 
 - **Assist mode:** play Wordle anywhere (the real NYT puzzle, an archive, a clone, a Discord
