@@ -9,6 +9,7 @@ import { TileBoard, type CurrentRow } from "./components/TileBoard";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
 import { CandidateList } from "./components/CandidateList";
 import { Controls } from "./components/Controls";
+import { ConfirmSubmitModal } from "./components/ConfirmSubmitModal";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { Splash } from "./components/Splash";
 
@@ -42,6 +43,7 @@ export function App() {
   const [candOpen, setCandOpen] = useState(true);
   const [building, setBuilding] = useState(false);
   const [matrixPct, setMatrixPct] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const readyPools = useRef<Set<string>>(new Set());
 
   const refresh = useCallback(async (id: number) => {
@@ -119,7 +121,7 @@ export function App() {
     [startGame, settings]
   );
 
-  const doSubmit = useCallback(async () => {
+  const performSubmit = useCallback(async () => {
     if (session === null || !settings) return;
     if (current.letters.some((l) => l === "")) return;
     const word = current.letters.join("").toLowerCase();
@@ -134,6 +136,22 @@ export function App() {
     }
     await refresh(session);
   }, [session, settings, current, refresh, mode]);
+
+  // Enter / Submit: in assist, confirm the colors first; in practice, submit directly.
+  const doSubmit = useCallback(() => {
+    if (session === null || !settings) return;
+    if (current.letters.some((l) => l === "")) return;
+    if (mode === "assist") {
+      setConfirmOpen(true);
+      return;
+    }
+    void performSubmit();
+  }, [session, settings, current, mode, performSubmit]);
+
+  const confirmSubmit = useCallback(async () => {
+    setConfirmOpen(false);
+    await performSubmit();
+  }, [performSubmit]);
 
   const doUndo = useCallback(async () => {
     if (session === null || !settings) return;
@@ -175,9 +193,20 @@ export function App() {
 
   const editing = !view.solved && view.rows.length < 6 && !revealed;
 
-  // Keyboard input for the editable row.
+  // While the confirm modal is open: Enter submits, Escape goes back.
   useEffect(() => {
-    if (!editing) return;
+    if (!confirmOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter") confirmSubmit();
+      else if (e.key === "Escape") setConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmOpen, confirmSubmit]);
+
+  // Keyboard input for the editable row (paused while the confirm modal is open).
+  useEffect(() => {
+    if (!editing || confirmOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter") {
         doSubmit();
@@ -203,7 +232,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, doSubmit]);
+  }, [editing, confirmOpen, doSubmit]);
 
   const canSubmit = editing && current.letters.every((l) => l !== "");
   const remaining = cands ? cands.total : view.remaining;
@@ -211,6 +240,13 @@ export function App() {
   return (
     <>
       {building && <Splash pct={matrixPct} />}
+      {confirmOpen && (
+        <ConfirmSubmitModal
+          current={current}
+          onConfirm={confirmSubmit}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
       <Titlebar mode={mode} onMode={switchMode} />
       <div className="app">
         <div className="col left">

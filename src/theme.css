@@ -606,6 +606,12 @@ input[type="text"] {
   justify-content: center;
   margin-top: 14px;
 }
+.confirm-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 14px 0;
+}
 .cheat-word {
   font-size: 34px;
   letter-spacing: 4px;
