@@ -200,8 +200,12 @@ h1 {
 
 .board-row {
   display: grid;
-  grid-template-columns: repeat(5, var(--tile-size));
+  grid-template-columns: repeat(5, var(--tile-size)) auto;
+  align-items: center;
   gap: 6px;
+}
+.board-row .muted {
+  padding-left: 4px;
 }
 
 .tile {
