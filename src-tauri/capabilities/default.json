@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "Core permissions for the Wordtropy main and help windows.",
+  "windows": ["main", "help"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:webview:allow-create-webview-window"
+  ]
+}

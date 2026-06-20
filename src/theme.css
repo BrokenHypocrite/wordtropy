@@ -69,15 +69,64 @@ body,
 #root {
   height: 100%;
 }
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Custom (frameless) title bar. */
+.titlebar {
+  flex: none;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0 4px 0 10px;
+  user-select: none;
+}
+.tb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tb-title {
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-size: 13px;
+}
+.tb-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tb-btn {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 7px 9px;
+  color: var(--text-dim);
+}
+.tb-btn:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.tb-close:hover {
+  background: #c0392b;
+  color: #fff;
+}
 
 .app {
   display: grid;
   grid-template-columns: minmax(340px, 1fr) minmax(340px, 1.1fr);
   gap: 24px;
   max-width: 1080px;
+  width: 100%;
   margin: 0 auto;
   padding: 20px;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -495,4 +544,47 @@ input[type="text"] {
 }
 .cheat-btn:hover {
   filter: brightness(1.08);
+}
+
+/* Help / About window. */
+.help {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 24px 26px 40px;
+  line-height: 1.55;
+}
+.help-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.help-brand h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+.help h2 {
+  font-size: 15px;
+  margin: 22px 0 6px;
+  color: var(--accent);
+}
+.help ol,
+.help ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.help li {
+  margin: 5px 0;
+}
+.help .sources li {
+  font-size: 13px;
+}
+.exlink {
+  color: var(--badge);
+  text-decoration: none;
+  cursor: pointer;
+}
+.exlink:hover {
+  text-decoration: underline;
 }

@@ -3,6 +3,7 @@ import * as api from "./api";
 import type { CandidatesView, GameView, Settings, Suggestion, Tile, WordListInfo } from "./types";
 import { Cheat } from "./components/Cheat";
 import { Logo } from "./components/Logo";
+import { Titlebar } from "./components/Titlebar";
 import { TileBoard, type CurrentRow } from "./components/TileBoard";
 import { SuggestionsPanel } from "./components/SuggestionsPanel";
 import { CandidateList } from "./components/CandidateList";
@@ -152,8 +153,10 @@ export function App() {
   const remaining = cands ? cands.total : view.remaining;
 
   return (
-    <div className="app">
-      <div className="col left">
+    <>
+      <Titlebar />
+      <div className="app">
+        <div className="col left">
         <div className="brand">
           <Logo size={52} />
           <div>
@@ -182,10 +185,11 @@ export function App() {
         )}
       </div>
 
-      <div className="col right">
-        <SuggestionsPanel suggestions={suggestions} loading={loading} onPick={pickSuggestion} />
-        <CandidateList cands={cands} />
+        <div className="col right">
+          <SuggestionsPanel suggestions={suggestions} loading={loading} onPick={pickSuggestion} />
+          <CandidateList cands={cands} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

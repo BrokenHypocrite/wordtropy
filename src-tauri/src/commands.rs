@@ -142,6 +142,30 @@ pub fn todays_word(today: i64) -> Cmd<Option<String>> {
     Ok(PastAnswers::load_default().word_on(today).map(|w| w.as_str()))
 }
 
+/// Open an https URL in the user's default browser (used by the help window's source links).
+#[tauri::command]
+pub fn open_external(url: String) -> Cmd<()> {
+    if !url.starts_with("https://") {
+        return Err("only https URLs are allowed".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        std::process::Command::new(opener)
+            .arg(&url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Warm-up hook for the first-launch splash; emits progress and completes. (The session
 /// computes patterns on demand, so there is no heavy matrix to build in M3.)
 #[tauri::command]
