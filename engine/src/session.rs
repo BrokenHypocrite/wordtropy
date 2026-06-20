@@ -116,6 +116,8 @@ pub struct Session {
     history: Vec<(Word, Pattern)>,
     realized: Vec<f64>,
     candidates: Vec<Word>,
+    /// Set in practice mode: the hidden secret the player is trying to guess.
+    secret: Option<Word>,
 }
 
 fn tile_name(t: Tile) -> String {
@@ -162,9 +164,46 @@ impl Session {
             history: Vec::new(),
             realized: Vec::new(),
             candidates: Vec::new(),
+            secret: None,
         };
         s.recompute();
         s
+    }
+
+    /// Build a practice session with a random secret from the answer pool (`seed` chooses it).
+    pub fn new_practice(cfg: SessionConfig, seed: u64) -> Result<Session, crate::words::WordError> {
+        let mut s = Session::new(cfg)?;
+        if !s.base.is_empty() {
+            s.secret = Some(s.base[(seed as usize) % s.base.len()]);
+        }
+        Ok(s)
+    }
+
+    /// Set the secret (test/builder helper).
+    pub fn with_secret(mut self, secret: Word) -> Session {
+        self.secret = Some(secret);
+        self
+    }
+
+    /// True before any guess has been played.
+    pub fn is_fresh(&self) -> bool {
+        self.history.is_empty()
+    }
+
+    /// Play a guess in practice mode: the feedback is computed from the hidden secret.
+    pub fn practice_guess(&mut self, guess: Word) -> GameView {
+        match self.secret {
+            Some(secret) => {
+                let observed = compute_pattern(&guess, &secret);
+                self.submit(guess, observed)
+            }
+            None => self.view(),
+        }
+    }
+
+    /// Reveal the practice secret, if any.
+    pub fn reveal(&self) -> Option<String> {
+        self.secret.map(|w| w.as_str())
     }
 
     fn past_info(&self, w: &Word) -> Option<PastAnswerInfo> {
@@ -460,6 +499,26 @@ mod tests {
     fn solved_when_all_green_submitted() {
         let mut s = small_session(PastAnswerMode::Off);
         let view = s.submit(w("plant"), Pattern(242));
+        assert!(view.solved);
+    }
+
+    #[test]
+    fn practice_auto_scores_guess() {
+        let mut s = small_session(PastAnswerMode::Off).with_secret(w("plant"));
+        let view = s.practice_guess(w("trace"));
+        assert_eq!(view.rows.len(), 1);
+        // The engine computed the colors itself (matches plant as the secret).
+        let expected = compute_pattern(&w("trace"), &w("plant")).tiles();
+        let tiles: Vec<String> = expected.iter().map(|&t| tile_name(t)).collect();
+        assert_eq!(view.rows[0].tiles, tiles);
+        assert!(!view.solved);
+    }
+
+    #[test]
+    fn practice_solves_and_reveals() {
+        let mut s = small_session(PastAnswerMode::Off).with_secret(w("plant"));
+        assert_eq!(s.reveal().as_deref(), Some("plant"));
+        let view = s.practice_guess(w("plant"));
         assert!(view.solved);
     }
 }

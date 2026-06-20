@@ -9,9 +9,11 @@ interface Props {
   rows: RowView[];
   current: CurrentRow | null;
   onCycleTile: (index: number) => void;
+  /** When false (practice mode), the active row shows letters only; colors come from the engine. */
+  colorable?: boolean;
 }
 
-export function TileBoard({ rows, current, onCycleTile }: Props) {
+export function TileBoard({ rows, current, onCycleTile, colorable = true }: Props) {
   const total = 6;
   const lockedCount = rows.length;
   const hasCurrent = current !== null;
@@ -37,10 +39,10 @@ export function TileBoard({ rows, current, onCycleTile }: Props) {
         <div className="board-row" key="cur">
           {current!.tiles.map((t, i) => (
             <div
-              className={`tile ${t}`}
+              className={colorable ? `tile ${t}` : "tile filled"}
               key={i}
-              onClick={() => onCycleTile(i)}
-              title="click to cycle gray → yellow → green"
+              onClick={colorable ? () => onCycleTile(i) : undefined}
+              title={colorable ? "click to cycle gray, yellow, green" : undefined}
             >
               {current!.letters[i] ?? ""}
             </div>

@@ -34,6 +34,8 @@ export function App() {
   const [cands, setCands] = useState<CandidatesView | null>(null);
   const [current, setCurrent] = useState<CurrentRow>(freshRow());
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"assist" | "practice">("assist");
+  const [revealed, setRevealed] = useState<string | null>(null);
 
   const refresh = useCallback(async (id: number) => {
     setLoading(true);
@@ -46,13 +48,17 @@ export function App() {
     }
   }, []);
 
-  const startGame = useCallback(async () => {
-    const id = await api.newGame();
-    setSession(id);
-    setView(EMPTY_VIEW);
-    setCurrent(freshRow());
-    await refresh(id);
-  }, [refresh]);
+  const startGame = useCallback(
+    async (m: "assist" | "practice") => {
+      const id = m === "practice" ? await api.newPractice() : await api.newGame();
+      setSession(id);
+      setView(EMPTY_VIEW);
+      setCurrent(freshRow());
+      setRevealed(null);
+      await refresh(id);
+    },
+    [refresh]
+  );
 
   // Initial load.
   useEffect(() => {
@@ -60,7 +66,7 @@ export function App() {
       const [s, wl] = await Promise.all([api.getSettings(), api.listWordLists()]);
       setSettings(s);
       setWordLists(wl);
-      await startGame();
+      await startGame("assist");
     })();
   }, [startGame]);
 
@@ -73,7 +79,15 @@ export function App() {
     async (s: Settings) => {
       setSettings(s);
       await api.setSettings(s);
-      await startGame();
+      await startGame(mode);
+    },
+    [startGame, mode]
+  );
+
+  const switchMode = useCallback(
+    async (m: "assist" | "practice") => {
+      setMode(m);
+      await startGame(m);
     },
     [startGame]
   );
@@ -82,42 +96,57 @@ export function App() {
     if (session === null || !settings) return;
     if (current.letters.some((l) => l === "")) return;
     const word = current.letters.join("").toLowerCase();
-    const gv = await api.submitGuess(session, word, current.tiles);
+    const gv =
+      mode === "practice"
+        ? await api.practiceGuess(session, word)
+        : await api.submitGuess(session, word, current.tiles);
     setView(gv);
     setCurrent(freshRow());
+    if (mode === "practice" && (gv.solved || gv.rows.length >= 6)) {
+      setRevealed(await api.reveal(session));
+    }
     await refresh(session);
-  }, [session, settings, current, refresh]);
+  }, [session, settings, current, refresh, mode]);
 
   const doUndo = useCallback(async () => {
     if (session === null || !settings) return;
     const gv = await api.undo(session);
     setView(gv);
     setCurrent(freshRow());
+    setRevealed(null);
     await refresh(session);
   }, [session, settings, refresh]);
 
   const doReset = useCallback(async () => {
     if (session === null || !settings) return;
+    if (mode === "practice") {
+      await startGame("practice");
+      return;
+    }
     const id = await api.reset(session);
     setSession(id);
     setView(EMPTY_VIEW);
     setCurrent(freshRow());
     await refresh(id);
-  }, [session, settings, refresh]);
+  }, [session, settings, refresh, mode, startGame]);
 
-  const cycleTile = useCallback((i: number) => {
-    setCurrent((c) => {
-      const tiles = c.tiles.slice() as Tile[];
-      tiles[i] = nextTile(tiles[i]);
-      return { ...c, tiles };
-    });
-  }, []);
+  const cycleTile = useCallback(
+    (i: number) => {
+      if (mode === "practice") return;
+      setCurrent((c) => {
+        const tiles = c.tiles.slice() as Tile[];
+        tiles[i] = nextTile(tiles[i]);
+        return { ...c, tiles };
+      });
+    },
+    [mode]
+  );
 
   const pickSuggestion = useCallback((word: string) => {
     setCurrent((c) => ({ ...c, letters: word.toUpperCase().split("") }));
   }, []);
 
-  const editing = !view.solved && view.rows.length < 6;
+  const editing = !view.solved && view.rows.length < 6 && !revealed;
 
   // Keyboard input for the editable row.
   useEffect(() => {
@@ -164,7 +193,23 @@ export function App() {
             <p className="subtitle">Information-theory Wordle solver</p>
           </div>
         </div>
-        <TileBoard rows={view.rows} current={editing ? current : null} onCycleTile={cycleTile} />
+        <div className="mode-switch">
+          <button className={mode === "assist" ? "active" : ""} onClick={() => switchMode("assist")}>
+            Assist
+          </button>
+          <button
+            className={mode === "practice" ? "active" : ""}
+            onClick={() => switchMode("practice")}
+          >
+            Practice
+          </button>
+        </div>
+        <TileBoard
+          rows={view.rows}
+          current={editing ? current : null}
+          onCycleTile={cycleTile}
+          colorable={mode === "assist"}
+        />
         <div className="controls">
           <Controls
             canSubmit={canSubmit}
@@ -172,11 +217,18 @@ export function App() {
             onSubmit={doSubmit}
             onUndo={doUndo}
             onReset={doReset}
+            resetLabel={mode === "practice" ? "New word" : "Reset"}
           />
-          <Cheat />
+          {mode === "assist" && <Cheat />}
         </div>
         {view.solved ? (
           <p className="solved">Solved in {view.rows.length}!</p>
+        ) : revealed ? (
+          <p className="muted">
+            Out of guesses. The word was <b>{revealed.toUpperCase()}</b>.
+          </p>
+        ) : mode === "practice" ? (
+          <p className="muted">Practice: type a guess, the board colors itself.</p>
         ) : (
           <p className="muted">{answersLabel(remaining)}</p>
         )}

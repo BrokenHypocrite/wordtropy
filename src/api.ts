@@ -30,6 +30,10 @@ export const suggest = (session: number, topN: number) =>
 export const submitGuess = (session: number, guess: string, pattern: Tile[]) =>
   invoke<GameView>("submit_guess", { session, guess, pattern });
 export const undo = (session: number) => invoke<GameView>("undo", { session });
+export const newPractice = () => invoke<number>("new_practice", { today: localToday() });
+export const practiceGuess = (session: number, guess: string) =>
+  invoke<GameView>("practice_guess", { session, guess });
+export const reveal = (session: number) => invoke<string | null>("reveal", { session });
 export const candidates = (session: number, limit: number) =>
   invoke<CandidatesView>("candidates", { session, limit });
 export const todaysWord = (today: number) =>

@@ -126,6 +126,27 @@ pub fn undo(state: State<'_, Mutex<AppState>>, session: SessionId) -> Cmd<GameVi
 }
 
 #[tauri::command]
+pub fn new_practice(state: State<'_, Mutex<AppState>>, today: i64) -> Cmd<SessionId> {
+    let mut app = state.lock().map_err(|_| "state poisoned")?;
+    app.create_practice(today)
+}
+
+#[tauri::command]
+pub fn practice_guess(
+    state: State<'_, Mutex<AppState>>,
+    session: SessionId,
+    guess: String,
+) -> Cmd<GameView> {
+    let word = Word::parse(&guess).map_err(|e| format!("{:?}", e))?;
+    with_session(&state, session, |s| s.practice_guess(word))
+}
+
+#[tauri::command]
+pub fn reveal(state: State<'_, Mutex<AppState>>, session: SessionId) -> Cmd<Option<String>> {
+    with_session(&state, session, |s| s.reveal())
+}
+
+#[tauri::command]
 pub fn candidates(
     state: State<'_, Mutex<AppState>>,
     session: SessionId,

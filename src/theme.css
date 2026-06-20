@@ -222,6 +222,29 @@ h1 {
 .board-row.locked .tile {
   cursor: default;
 }
+.tile.filled {
+  border-color: var(--text-dim);
+}
+
+/* Assist / Practice mode switch. */
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  align-self: flex-start;
+}
+.mode-switch button {
+  border: none;
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--text-dim);
+  padding: 6px 14px;
+}
+.mode-switch button.active {
+  background: var(--accent);
+  color: #fff;
+}
 
 .panel {
   background: var(--panel);

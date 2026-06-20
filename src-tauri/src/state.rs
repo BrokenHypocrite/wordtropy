@@ -77,6 +77,21 @@ impl AppState {
     pub fn create_session(&mut self, today: i64) -> Result<SessionId, String> {
         let cfg = self.settings.to_config(today);
         let session = Session::new(cfg).map_err(|e| format!("{:?}", e))?;
+        self.insert(session)
+    }
+
+    /// Create a practice session with a random secret (seeded by the current time).
+    pub fn create_practice(&mut self, today: i64) -> Result<SessionId, String> {
+        let cfg = self.settings.to_config(today);
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0);
+        let session = Session::new_practice(cfg, seed).map_err(|e| format!("{:?}", e))?;
+        self.insert(session)
+    }
+
+    fn insert(&mut self, session: Session) -> Result<SessionId, String> {
         let id = self.next_id;
         self.next_id += 1;
         self.sessions.insert(id, session);

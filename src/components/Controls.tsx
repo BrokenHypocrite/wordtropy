@@ -6,9 +6,10 @@ interface Props {
   onSubmit: () => void;
   onUndo: () => void;
   onReset: () => void;
+  resetLabel?: string;
 }
 
-export function Controls({ canSubmit, canUndo, onSubmit, onUndo, onReset }: Props) {
+export function Controls({ canSubmit, canUndo, onSubmit, onUndo, onReset, resetLabel = "Reset" }: Props) {
   return (
     <div className="controls">
       <button className="primary" onClick={onSubmit} disabled={!canSubmit}>
@@ -17,7 +18,7 @@ export function Controls({ canSubmit, canUndo, onSubmit, onUndo, onReset }: Prop
       <button onClick={onUndo} disabled={!canUndo}>
         <Undo className="icon" /> Undo
       </button>
-      <button onClick={onReset} title="Reset" aria-label="Reset">
+      <button onClick={onReset} title={resetLabel} aria-label={resetLabel}>
         <RotateCcw className="icon" />
       </button>
     </div>
