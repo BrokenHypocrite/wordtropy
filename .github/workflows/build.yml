@@ -59,7 +59,9 @@ jobs:
           node-version: 20
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Pin to the same toolchain as rust-toolchain.toml so target additions land on the
+      # toolchain that actually builds (the toml is a directory override).
+      - uses: dtolnay/rust-toolchain@1.94.0
         with:
           targets: ${{ matrix.rust-targets }}
 
