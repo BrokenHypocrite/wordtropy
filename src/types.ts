@@ -34,6 +34,7 @@ export interface GameView {
   rows: RowView[];
   solved: boolean;
   remaining: number;
+  widened: boolean;
 }
 
 export interface CandidatesView {

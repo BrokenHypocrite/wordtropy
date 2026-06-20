@@ -1,6 +1,6 @@
-import { CircleCheck, CircleX, Info } from "lucide-react";
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 
-export type StatusKind = "solved" | "lost" | "info";
+export type StatusKind = "solved" | "lost" | "warn" | "info";
 
 interface Props {
   kind: StatusKind;
@@ -10,6 +10,7 @@ interface Props {
 const ICONS = {
   solved: CircleCheck,
   lost: CircleX,
+  warn: TriangleAlert,
   info: Info,
 };
 

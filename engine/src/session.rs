@@ -104,6 +104,8 @@ pub struct GameView {
     pub rows: Vec<RowView>,
     pub solved: bool,
     pub remaining: usize,
+    /// True when the answer pool dead-ended and the engine widened to the full guess list.
+    pub widened: bool,
 }
 
 /// Collapsible candidate-list view.
@@ -131,6 +133,8 @@ pub struct Session {
     guess_index: HashMap<Word, usize>,
     answer_index: HashMap<Word, usize>,
     cand_cols: Vec<usize>,
+    /// True when the chosen pool dead-ended and we widened to the full guess list.
+    widened: bool,
 }
 
 fn tile_name(t: Tile) -> String {
@@ -183,6 +187,7 @@ impl Session {
             guess_index: HashMap::new(),
             answer_index: HashMap::new(),
             cand_cols: Vec::new(),
+            widened: false,
         };
         s.recompute();
         s
@@ -261,30 +266,49 @@ impl Session {
         self.candidates.iter().map(|c| self.weight_of(c)).collect()
     }
 
-    /// Re-derive the candidate set from the base pool, full history, and HardExclude.
-    fn recompute(&mut self) {
-        let mut c = self.base.clone();
+    fn filter_from(&self, source: &[Word]) -> Vec<Word> {
+        let mut c = source.to_vec();
         for (g, p) in &self.history {
             c = filter_candidates(&c, g, *p);
         }
         if self.cfg.past_answer_mode == PastAnswerMode::HardExclude {
             let today = self.cfg.today;
-            // Keep never-used and today's-or-later words; drop strictly-past answers.
             c.retain(|w| self.past.days_since(w, today).is_none());
+        }
+        c
+    }
+
+    /// Re-derive the candidate set from the base pool. If the chosen pool dead-ends (the answer
+    /// is not in it), widen to the full valid-guess list so the app can always solve. The widen
+    /// is offline-safe (bundled list) and only triggers when the narrow pool cannot contain the
+    /// answer.
+    fn recompute(&mut self) {
+        let mut c = self.filter_from(&self.base);
+        self.widened = false;
+        if c.is_empty() && !self.history.is_empty() {
+            c = self.filter_from(&self.guesses);
+            self.widened = true;
         }
         self.candidates = c;
         self.recompute_cols();
     }
 
-    /// Refresh candidate column indices into the matrix (no-op without a matrix).
+    /// Refresh candidate column indices into the matrix. Cleared when widened (widened candidates
+    /// may not be in the matrix's answer columns, so scoring falls back to compute_pattern).
     fn recompute_cols(&mut self) {
-        if self.matrix.is_some() {
+        if self.matrix.is_some() && !self.widened {
             self.cand_cols = self
                 .candidates
                 .iter()
                 .filter_map(|c| self.answer_index.get(c).copied())
                 .collect();
+        } else {
+            self.cand_cols.clear();
         }
+    }
+
+    fn use_matrix(&self) -> bool {
+        self.matrix.is_some() && !self.widened
     }
 
     fn make_suggestion(&self, g: Word, entropy: f64, exp_guesses: f64, cand_set: &HashSet<Word>) -> Suggestion {
@@ -332,7 +356,7 @@ impl Session {
         cfg: &ScoreConfig,
         explore: bool,
     ) -> Vec<Suggestion> {
-        match &self.matrix {
+        match self.matrix.as_ref().filter(|_| self.use_matrix()) {
             Some(m) => {
                 let rows: Vec<usize> = if explore {
                     self.explore_rows(m)
@@ -378,7 +402,7 @@ impl Session {
 
     /// Depth-2 score for a guess, matrix-accelerated when available.
     fn two_step_score(&self, g: &Word, weights: &[f64], cfg: &ScoreConfig) -> f64 {
-        match &self.matrix {
+        match self.matrix.as_ref().filter(|_| self.use_matrix()) {
             Some(m) => match self.guess_index.get(g) {
                 Some(&g_row) => {
                     let row = m.row(g_row);
@@ -525,6 +549,7 @@ impl Session {
             rows,
             solved,
             remaining: self.candidates.len(),
+            widened: self.widened,
         }
     }
 
@@ -540,7 +565,7 @@ impl Session {
             .map(|c| {
                 let entropy = if !compute_entropy {
                     None
-                } else if let Some(m) = &self.matrix {
+                } else if let Some(m) = self.matrix.as_ref().filter(|_| self.use_matrix()) {
                     Some(weighted_entropy_from_row(
                         m.row(self.guess_index[c]),
                         &self.cand_cols,
@@ -680,6 +705,27 @@ mod tests {
         let mut s = small_session(PastAnswerMode::Off);
         let view = s.submit(w("plant"), Pattern(242));
         assert!(view.solved);
+    }
+
+    #[test]
+    fn widens_to_full_list_when_pool_dead_ends() {
+        // Base pool does NOT contain the secret "frown"; the full guess list does.
+        let base = vec![w("plant"), w("crane"), w("slate")];
+        let guesses = vec![w("plant"), w("crane"), w("slate"), w("frown"), w("brown")];
+        let mut s = Session::with_lists(
+            guesses,
+            base,
+            Priors::load_default(),
+            PastAnswers::parse("date,word\n"),
+            test_cfg(EngineMode::WeightedTiebreak, PastAnswerMode::Off),
+        );
+        // Play a guess scored against the secret "frown".
+        let view = s.submit(w("plant"), compute_pattern(&w("plant"), &w("frown")));
+        assert!(view.widened, "should widen when base pool cannot contain the answer");
+        assert!(view.remaining > 0, "widened pool should have candidates");
+        // The real answer is now reachable and suggestible.
+        let sugg = s.suggest(5);
+        assert!(sugg.iter().any(|x| x.word == "frown"));
     }
 
     #[test]

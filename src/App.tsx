@@ -14,7 +14,13 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { Splash } from "./components/Splash";
 import { StatusBox, type StatusKind } from "./components/StatusBox";
 
-const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0 };
+const EMPTY_VIEW: GameView = { rows: [], solved: false, remaining: 0, widened: false };
+
+const POOL_LABEL: Record<string, string> = {
+  original: "original",
+  current: "current",
+  full: "full",
+};
 const TOP_N = 10;
 
 function freshRow(): CurrentRow {
@@ -238,10 +244,13 @@ export function App() {
   const canSubmit = editing && current.letters.every((l) => l !== "");
   const remaining = cands ? cands.total : view.remaining;
 
+  const poolLabel = settings ? POOL_LABEL[settings.pool] ?? settings.pool : "";
   const status: { kind: StatusKind; text: string } = view.solved
     ? { kind: "solved", text: `Solved in ${view.rows.length}!` }
     : revealed
     ? { kind: "lost", text: `Out of guesses. Answer: ${revealed.toUpperCase()}` }
+    : view.widened
+    ? { kind: "warn", text: `Not in ${poolLabel} list; widened to full (${remaining} left)` }
     : mode === "practice"
     ? { kind: "info", text: "Practice mode. Type a guess to begin." }
     : { kind: "info", text: answersLabel(remaining) };

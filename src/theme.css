@@ -476,6 +476,10 @@ input[type="number"] {
   color: var(--past);
   border-color: var(--past);
 }
+.status-box.warn {
+  color: var(--past);
+  border-color: var(--past);
+}
 .status-box.info {
   color: var(--text-dim);
 }
