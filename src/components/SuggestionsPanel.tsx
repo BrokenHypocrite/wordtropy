@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, History, Lightbulb, Target } from "lucide-react";
+import { ChevronDown, ChevronRight, Funnel, History, Lightbulb, Target } from "lucide-react";
 import type { Suggestion } from "../types";
 
 interface Props {
@@ -31,9 +31,16 @@ export function SuggestionsPanel({ suggestions, loading, onPick, open, onToggle 
             <div className="suggestion" key={s.word} onClick={() => onPick(s.word)}>
               <span className="word">
                 {s.word}
-                {s.isCandidate && (
-                  <span className="badge" title="could be the answer">
-                    <Target className="icon" /> answer
+                {s.isCandidate ? (
+                  <span className="badge answer" title="Could be the answer">
+                    <Target className="icon" />
+                  </span>
+                ) : (
+                  <span
+                    className="badge probe"
+                    title="Not a likely answer, but a strong probe: it splits the remaining words to gain the most information (helps eliminate or confirm many at once)"
+                  >
+                    <Funnel className="icon" />
                   </span>
                 )}
                 {s.pastAnswer && (

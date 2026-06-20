@@ -347,6 +347,12 @@ h1 {
   width: 11px;
   height: 11px;
 }
+.badge.answer {
+  background: var(--green);
+}
+.badge.probe {
+  background: var(--badge);
+}
 .badge.past {
   background: var(--past);
 }
