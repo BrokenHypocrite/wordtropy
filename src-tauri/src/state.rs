@@ -14,6 +14,7 @@ pub struct Settings {
     pub pool: String,            // "original" | "current" | "full"
     pub past_answer_mode: String, // "off" | "recency" | "hardExclude"
     pub theme: String,           // "light" | "dark" | "colorblind"
+    pub two_step: bool,
 }
 
 impl Default for Settings {
@@ -24,6 +25,7 @@ impl Default for Settings {
             pool: "current".into(),
             past_answer_mode: "recency".into(),
             theme: "dark".into(),
+            two_step: false,
         }
     }
 }
@@ -49,6 +51,7 @@ impl Settings {
                 "hardExclude" => PastAnswerMode::HardExclude,
                 _ => PastAnswerMode::RecencyWeighted,
             },
+            two_step: self.two_step,
             today,
         }
     }

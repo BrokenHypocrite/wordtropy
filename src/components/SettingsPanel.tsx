@@ -17,6 +17,9 @@ const POOL_HELP =
 const ENGINE_HELP =
   "Weighted + tiebreak: frequency-aware, minimizes expected guesses and prefers words that could win now (recommended, ~3.47 avg). Greedy entropy: the paper's pure maximum-information method.";
 
+const TWO_STEP_HELP =
+  "Two-step lookahead: refine the top suggestions by simulating one extra guess ahead. More accurate, but slower to compute. Off uses the fast one-step estimate.";
+
 const PAST_ANSWER_HELP =
   "How previously-used answers are handled. Recency-weighted: down-weight recently-used words (NYT rarely repeats soon; recommended). Off: ignore answer history. Hard exclude: drop all past answers (risky if NYT reuses an old word). Today's answer is never penalized.";
 
@@ -81,6 +84,20 @@ export function SettingsPanel({ settings, wordLists, onChange }: Props) {
             type="checkbox"
             checked={settings.hardMode}
             onChange={(e) => set("hardMode", e.target.checked)}
+          />
+          <span className="switch" />
+        </span>
+      </label>
+
+      <label>
+        <span className="label-with-help" title={TWO_STEP_HELP}>
+          Two-step lookahead <span className="muted">(?)</span>
+        </span>
+        <span className="toggle">
+          <input
+            type="checkbox"
+            checked={settings.twoStep}
+            onChange={(e) => set("twoStep", e.target.checked)}
           />
           <span className="switch" />
         </span>

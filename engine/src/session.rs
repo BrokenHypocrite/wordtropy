@@ -7,7 +7,7 @@ use crate::filter::filter_candidates;
 use crate::pattern::{compute_pattern, Pattern, Tile, ALL_GREEN, NUM_PATTERNS};
 use crate::priors::Priors;
 use crate::recency::{recency_factor, PastAnswers};
-use crate::scoring::{expected_guesses, ScoreConfig};
+use crate::scoring::{expected_guesses, expected_guesses_2ply, ScoreConfig};
 use crate::solver::EngineMode;
 use crate::words::{load_answers, load_answers_current, load_guesses, Word};
 use serde::Serialize;
@@ -41,6 +41,8 @@ pub struct SessionConfig {
     pub hard_mode: bool,
     pub pool: PoolChoice,
     pub past_answer_mode: PastAnswerMode,
+    /// Refine the top suggestions with depth-2 lookahead (slower, more accurate).
+    pub two_step: bool,
     /// Today as a day-number (see recency::days_from_civil).
     pub today: i64,
 }
@@ -297,6 +299,29 @@ impl Session {
                     .then(a.word.cmp(&b.word))
             }),
         }
+
+        // Optional depth-2 refinement of the shortlist (gated by setting; bounded for speed).
+        const TWO_STEP_CAP: usize = 1500;
+        if self.cfg.two_step
+            && self.cfg.mode == EngineMode::WeightedTiebreak
+            && !self.history.is_empty()
+            && self.candidates.len() <= TWO_STEP_CAP
+        {
+            let k = top_n.max(15).min(scored.len());
+            for s in scored.iter_mut().take(k) {
+                if let Ok(g) = Word::parse(&s.word) {
+                    s.exp_guesses = expected_guesses_2ply(&g, &self.candidates, &weights, &score_cfg);
+                }
+            }
+            scored[..k].sort_by(|a, b| {
+                a.exp_guesses
+                    .partial_cmp(&b.exp_guesses)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(b.prior.partial_cmp(&a.prior).unwrap_or(std::cmp::Ordering::Equal))
+                    .then(a.word.cmp(&b.word))
+            });
+        }
+
         scored.truncate(top_n);
         scored
     }
@@ -413,6 +438,7 @@ mod tests {
             hard_mode: false,
             pool: PoolChoice::Original,
             past_answer_mode: pam,
+            two_step: false,
             today: days_from_civil(2026, 6, 19),
         }
     }

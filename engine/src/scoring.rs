@@ -54,6 +54,42 @@ pub fn expected_guesses(
     acc
 }
 
+/// Two-step (depth-2) expected guesses: play `guess` now, then for each resulting color bucket
+/// pick the best follow-up among the remaining candidates and use its one-ply estimate. More
+/// accurate than the one-ply objective but costlier, so it is used only to refine a shortlist.
+pub fn expected_guesses_2ply(
+    guess: &Word,
+    candidates: &[Word],
+    weights: &[f64],
+    cfg: &ScoreConfig,
+) -> f64 {
+    let mut buckets: HashMap<u8, Vec<usize>> = HashMap::new();
+    let mut total = 0.0;
+    for (i, c) in candidates.iter().enumerate() {
+        buckets.entry(compute_pattern(guess, c).0).or_default().push(i);
+        total += weights[i];
+    }
+    if total <= 0.0 {
+        return 1.0;
+    }
+    let green = ALL_GREEN.0;
+    let mut acc = 1.0;
+    for (pat, idxs) in &buckets {
+        if *pat == green {
+            continue;
+        }
+        let w_s: f64 = idxs.iter().map(|&i| weights[i]).sum();
+        let sub: Vec<Word> = idxs.iter().map(|&i| candidates[i]).collect();
+        let subw: Vec<f64> = idxs.iter().map(|&i| weights[i]).collect();
+        let best = sub
+            .iter()
+            .map(|g2| expected_guesses(g2, &sub, &subw, cfg))
+            .fold(f64::INFINITY, f64::min);
+        acc += (w_s / total) * best;
+    }
+    acc
+}
+
 /// Lowest-expected-guesses word from `guess_pool`; ties broken by higher candidate weight,
 /// then alphabetical. `weights` aligns to `candidates`.
 pub fn best_guess_scored(
@@ -138,6 +174,24 @@ mod tests {
         )
         .unwrap();
         assert_eq!(bg, w("brane"));
+    }
+
+    #[test]
+    fn two_step_beats_one_step_when_bucket_is_resolvable() {
+        // xxxxx lumps all four into one bucket; depth-2 sees a follow-up (crane) splits them into
+        // singletons, so the true cost is lower than the one-ply estimate.
+        let cands = [w("crane"), w("slate"), w("point"), w("mirth")];
+        let weights = [1.0, 1.0, 1.0, 1.0];
+        let cfg = ScoreConfig::default();
+        let one = expected_guesses(&w("xxxxx"), &cands, &weights, &cfg);
+        let two = expected_guesses_2ply(&w("xxxxx"), &cands, &weights, &cfg);
+        assert!(two < one, "two={} one={}", two, one);
+    }
+
+    #[test]
+    fn two_step_singleton_is_one() {
+        let s = expected_guesses_2ply(&w("plant"), &[w("plant")], &[1.0], &ScoreConfig::default());
+        assert!((s - 1.0).abs() < 1e-9, "score={}", s);
     }
 
     #[test]
